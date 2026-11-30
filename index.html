@@ -144,6 +144,9 @@
   li.cur{background:#232836}
   li.cur .nm{color:var(--accent);font-weight:600}
   .note{color:var(--muted);font-size:13px;line-height:1.45;margin-top:12px}
+  .musicbar{display:flex;align-items:center;gap:8px;margin:-4px 0 10px;font-size:13px;color:var(--muted);min-width:0}
+  .musicbar span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .musicbar button{padding:4px 10px;font-size:13px;flex:none}
   .warnbox{color:var(--accent);font-size:13px;margin:8px 0 0}
   .finish{display:none;text-align:center;padding:30px 10px}
   .finish .big{font-size:34px;font-weight:800;color:var(--accent2)}
@@ -215,6 +218,7 @@
     <button id="startBtn" class="primary">Start</button>
     <button id="skipBtn" aria-label="Next">Skip ▶︎</button>
   </div>
+  <div class="musicbar" id="musicBar" hidden>♪ <span id="musicNow"></span><button class="small" id="musicSkip">Next song</button></div>
   <div class="quote" id="quoteBox" aria-live="polite"><div class="ql" id="qLabel">Ready when you are</div><div class="qt" id="qText">Pick up your bell. Press Start when you're ready.</div></div>
 
   <div class="row" style="flex-wrap:nowrap">
@@ -336,6 +340,13 @@
   <div class="row">
     <label>Voice <select id="voiceSel" style="max-width:240px"><option value="">Default</option></select></label>
     <button class="small" id="testVoice">Test</button>
+  </div>
+  <div class="row" id="musicRow" style="align-items:center">
+    <label><input type="checkbox" id="musicChk"> Play my music</label>
+    <button class="small" id="musicAdd">Add songs</button>
+    <button class="small" id="musicClear" hidden>Clear</button>
+    <span class="ok" id="musicInfo"></span>
+    <input type="file" id="musicFile" accept="audio/*" multiple hidden>
   </div>
   <div class="note" id="voiceDiag" hidden></div>
   <div class="warnbox" id="pending" hidden>Changes will apply when you reset or finish this workout.</div>
@@ -1035,7 +1046,7 @@
     if(idx<0 && !prerolling){ startPreroll(); return; }
     unlockAudio(); requestWake();
     running=true; endAt=performance.now()+remainMs;
-    $("startBtn").textContent="Pause"; clearInterval(timer); timer=setInterval(tick,200); runUI();
+    $("startBtn").textContent="Pause"; clearInterval(timer); timer=setInterval(tick,200); runUI(); musicStart();
   }
   function startPreroll(){
     const first=plan[0], P_=PROG(), setPre=(P_==="regular"||P_==="easy")?"Set 1, ":"";
@@ -1053,7 +1064,7 @@
                : `${settings.len} minute ${P_==="easy"?"easy":"full"} workout. ${plan.length} intervals, ${IV()} seconds each.`;
     track("workout-start",{workout:PROG()});
     voiceUnlocked=true;                     // the first phrase below is spoken inside this tap
-    prerolling=true; running=true; lastBeep=null;
+    prerolling=true; running=true; lastBeep=null; musicStart();
     endAt=performance.now()+15000;
     $("slotLbl").className="slot ready"; $("slotLbl").innerHTML=`Get ready<span class="rest"></span>`; $("slotLbl").querySelector(".rest").textContent=intro;
     $("exName").textContent=first[0]; $("exCue").textContent=first[1]; nextHTML("First up:",first);
@@ -1070,10 +1081,10 @@
     clearInterval(timer); timer=setInterval(tick,200); tick();
   }
   function cancelPreroll(){ prerolling=false; running=false; try{ speechSynthesis.cancel(); }catch(e){} reset(); }
-  function pause(){ stopPlaybackMode(); running=false; remainMs=Math.max(0,endAt-performance.now()); $("startBtn").textContent="Resume"; clearInterval(timer); releaseWake(); tick(); runUI(); }
+  function pause(){ stopPlaybackMode(); musicPause(); running=false; remainMs=Math.max(0,endAt-performance.now()); $("startBtn").textContent="Resume"; clearInterval(timer); releaseWake(); tick(); runUI(); }
   function reset(){
     cooling=false; afterFinish=false;
-    stopPlaybackMode(); prerolling=false; running=false; runUI(); clearInterval(timer); releaseWake(); idx=-1;
+    stopPlaybackMode(); musicStop(); prerolling=false; running=false; runUI(); clearInterval(timer); releaseWake(); idx=-1;
     rebuild(); remainMs=DUR(0)*1000;
     $("startBtn").textContent="Start"; $("finish").style.display="none"; $("nowCard").style.display="";
     renderNow(); renderList(); renderLib(); renderHead();
@@ -1088,7 +1099,7 @@
     go(0,false,true); $("startBtn").textContent="Pause"; clearInterval(timer); timer=setInterval(tick,200); runUI(); renderList();
   }
   function finishCooldown(){
-    running=false; clearInterval(timer); releaseWake(); setTimeout(runUI,0); setTimeout(stopPlaybackMode,4000);
+    running=false; clearInterval(timer); releaseWake(); setTimeout(runUI,0); setTimeout(stopPlaybackMode,4000); setTimeout(()=>{ if(!running) musicStop(); },8000);
     track("cooldown-finish"); beep(990,0.15); { const n=streak(); say("Cool-down complete. "+(n>1 ? `That is ${n} workouts in a row.` : "That's day one of your chain.")+" See you tomorrow."); }
     cooling=false; idx=-1; rebuild(); renderHead(); renderList();
     $("nowCard").style.display="none"; $("finish").style.display="block";
@@ -1100,7 +1111,7 @@
     if(cooling){ finishCooldown(); return; }
     setTimeout(runUI,0);
     running=false; clearInterval(timer); releaseWake();
-    beep(990,0.15); setTimeout(()=>beep(1320,0.3),180); say("Workout complete. Nice work."); setTimeout(stopPlaybackMode,4000);
+    beep(990,0.15); setTimeout(()=>beep(1320,0.3),180); say("Workout complete. Nice work."); setTimeout(stopPlaybackMode,4000); setTimeout(()=>{ if(!running) musicStop(); },8000);
     $("nowCard").style.display="none"; $("finish").style.display="block";
     markDone(); track("workout-finish",{workout:PROG(), streak:streakRange(streak())});
     $("finishNote").textContent=`${plan.length} intervals · ${fmt(total())}. Day ${streak()} of your chain.`;
@@ -1275,7 +1286,10 @@
     const v=pickVoice();
     // On iPhone, only force a voice the user picked or one that is installed on the device
     if(v){ u.voice=v; u.lang=v.lang; } else u.lang="en-GB";
-    if(hooks){ u.onstart=hooks.start; u.onerror=hooks.error; u.onend=hooks.end; }
+    const h=hooks||{};
+    u.onstart=e=>{ musicDuck(true); h.start&&h.start(e); };
+    u.onend=e=>{ musicDuck(false); h.end&&h.end(e); };
+    u.onerror=e=>{ musicDuck(false); h.error&&h.error(e); };
     lastU=u; return u;
   }
   // Some browsers (Safari on a Mac especially) list voices that aren't actually installed and then stay silent.
@@ -1293,6 +1307,41 @@
       setTimeout(()=>speakWatched(t,hooks,(tries||0)+1),120);
     },1500);
   }
+  // ---------- My music: songs picked from the phone, kept on this device only (IndexedDB), shuffled each workout ----------
+  const MUSIC_VOL=0.7, MUSIC_DUCK=0.2;
+  let musicEl=null, musicTracks=[], musicOrder=[], musicPos=0, musicUrl=null, musicOn=false;
+  function mdb(){ return new Promise((res,rej)=>{ try{ const r=indexedDB.open("kbc_music",1);
+    r.onupgradeneeded=()=>r.result.createObjectStore("tracks",{keyPath:"id",autoIncrement:true});
+    r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }catch(e){ rej(e); } }); }
+  async function musicLoad(){ try{ const db=await mdb(); musicTracks=await new Promise((res,rej)=>{ const q=db.transaction("tracks").objectStore("tracks").getAll(); q.onsuccess=()=>res(q.result||[]); q.onerror=()=>rej(q.error); }); }catch(e){ musicTracks=[]; } musicRender(); }
+  async function musicAdd(files){ const list=[...files].filter(f=>/^audio\//.test(f.type)||/\.(mp3|m4a|aac|wav|ogg|flac)$/i.test(f.name)); if(!list.length) return;
+    $("musicInfo").textContent="Saving…";
+    try{ const db=await mdb(); await new Promise((res,rej)=>{ const tx=db.transaction("tracks","readwrite"), st=tx.objectStore("tracks");
+      list.forEach(f=>st.add({name:f.name.replace(/\.[^.]+$/,""), blob:f})); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); });
+      settings.music=true; saveSettings(); track("music-add",{n:list.length}); }
+    catch(e){ $("musicInfo").textContent="Couldn't save those songs (the phone may be low on space)."; return; }
+    musicLoad(); }
+  async function musicClear(){ musicStop(); try{ const db=await mdb(); await new Promise(res=>{ const tx=db.transaction("tracks","readwrite"); tx.objectStore("tracks").clear(); tx.oncomplete=res; tx.onerror=res; }); }catch(e){} musicTracks=[]; musicRender(); }
+  function musicRender(){ const n=musicTracks.length;
+    $("musicChk").checked=!!settings.music && n>0; $("musicChk").disabled=!n;
+    $("musicInfo").textContent = n ? `${n} song${n>1?"s":""} on this device, shuffled each workout` : "Pick songs from your phone; they stay on this device";
+    $("musicClear").hidden=!n; $("musicAdd").textContent = n ? "Add more" : "Add songs"; }
+  function musicShow(){ const on=musicOn && musicTracks.length; $("musicBar").hidden=!on; if(on){ const t=musicTracks[musicOrder[musicPos]]; $("musicNow").textContent=t?t.name:""; } }
+  function musicPlayAt(i){ if(!musicTracks.length) return; musicPos=((i%musicOrder.length)+musicOrder.length)%musicOrder.length;
+    const t=musicTracks[musicOrder[musicPos]]; if(!t) return;
+    if(!musicEl){ musicEl=new Audio(); musicEl.setAttribute("playsinline",""); musicEl.addEventListener("ended",()=>{ if(musicOn) musicPlayAt(musicPos+1); }); musicEl.addEventListener("error",()=>{ if(musicOn) setTimeout(()=>musicPlayAt(musicPos+1),300); }); }
+    try{ if(musicUrl) URL.revokeObjectURL(musicUrl); }catch(e){}
+    musicUrl=URL.createObjectURL(t.blob); musicEl.src=musicUrl; musicEl.volume=MUSIC_VOL;
+    const pr=musicEl.play(); if(pr&&pr.catch) pr.catch(()=>{}); musicShow(); }
+  function musicStart(){                       // called inside the Start / Resume tap
+    if(!settings.music || !musicTracks.length) return;
+    if(musicOn && musicEl && !musicEl.paused) return;
+    if(musicEl && musicEl.src && musicOrder.length===musicTracks.length && musicEl.currentTime>0){ musicOn=true; musicEl.volume=MUSIC_VOL; const pr=musicEl.play(); if(pr&&pr.catch) pr.catch(()=>{}); musicShow(); return; }
+    musicOrder=musicTracks.map((_,i)=>i); for(let i=musicOrder.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [musicOrder[i],musicOrder[j]]=[musicOrder[j],musicOrder[i]]; }
+    musicOn=true; musicPlayAt(0); }
+  function musicPause(){ musicOn=false; try{ musicEl&&musicEl.pause(); }catch(e){} musicShow(); }
+  function musicStop(){ musicPause(); try{ if(musicEl){ musicEl.removeAttribute("src"); musicEl.load(); } }catch(e){} musicOrder=[]; }
+  function musicDuck(on){ try{ if(musicEl && musicOn) musicEl.volume = on ? MUSIC_DUCK : MUSIC_VOL; }catch(e){} }
   function say(t,hooks,immediate){
     if(!window.speechSynthesis) return;
     if(!settings.voice && !immediate) return;
@@ -1439,7 +1488,7 @@
 
   // ---------- About & feedback ----------
   const GUIDE_URL = "https://kettlebellsworkouts.com/beginners-guide-to-kettlebell-training/";
-  const APP_VERSION = "1.9.30";
+  const APP_VERSION = "1.9.31";
   try{ $("verTag").textContent="v"+APP_VERSION; }catch(e){}
   const FEEDBACK = "hello@kbcatalyst.ca";
   // Fill in device details so people don't have to know them; nothing is sent unless they choose to send the email
@@ -1813,6 +1862,12 @@
   $("scaleChk").onchange=e=>{ settings.scale=e.target.checked; saveSettings(); changed(); renderLib(); };
   $("callChk").onchange=e=>{ settings.callStart=e.target.checked; saveSettings(); };
   $("voiceSel").onchange=e=>{ settings.voiceName=e.target.value; settings.badVoices=(settings.badVoices||[]).filter(n=>n!==e.target.value); saveSettings(); };
+  $("musicAdd").onclick=()=>$("musicFile").click();
+  $("musicFile").onchange=e=>{ musicAdd(e.target.files); e.target.value=""; };
+  $("musicClear").onclick=()=>{ if(confirm("Remove all songs from this device?")) musicClear(); };
+  $("musicChk").onchange=e=>{ settings.music=e.target.checked; saveSettings(); if(!settings.music) musicPause(); else if(running||prerolling) musicStart(); };
+  $("musicSkip").onclick=()=>{ if(musicOn) musicPlayAt(musicPos+1); };
+  musicLoad();
   $("testVoice").onclick=()=>{
     const diag=$("voiceDiag"); diag.hidden=false;
     if(!window.speechSynthesis){ diag.textContent="Voice: this browser has no speech support. Try Safari or Chrome."; return; }
