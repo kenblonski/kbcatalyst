@@ -85,6 +85,13 @@
   .opts [hidden]{display:none}
   .optnote{flex-basis:100%;font-size:12px;color:var(--muted)}
   body.running .quote{margin-bottom:56px}
+  /* While a workout runs: the side icons step aside and the timer card takes the full width with bigger text */
+  body.running .icons.rail{display:none}
+  body.running .slot{font-size:30px}
+  body.running .ex{font-size:clamp(32px,9vw,52px)}
+  body.running .cue{font-size:17px}
+  body.running .clock{font-size:clamp(88px,30vw,160px)}
+  body.running .next{font-size:17px}
   li.qli{display:block;padding:6px 0;border-top:none}
   li.qli .quote{margin:0 !important}
   .quote .qby{display:block;font-size:14px;color:var(--muted);margin-top:6px}
@@ -124,6 +131,10 @@
   li .n{color:var(--muted);width:24px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
   li .nm{flex:1 1 120px}
   li .nmw .nm{flex:none}
+  .demob{display:inline-grid;place-items:center;width:26px;height:26px;margin-left:8px;padding:0;border-radius:50%;font-size:11px;line-height:1;vertical-align:middle;color:var(--accent2);border:1px solid var(--line);background:transparent;flex:none}
+  .demosvg{display:block;width:100%;max-width:300px;height:auto;margin:4px auto 10px;background:#0b0c0f;border-radius:14px}
+  .demo ol{margin:6px 0 12px 20px;padding:0;line-height:1.5}
+  .demo .fine{color:var(--muted);font-size:12px;margin-top:10px}
   li .nmw{flex:1 1 120px;min-width:0;display:flex;flex-direction:column}
   li .ds{font-size:12px;color:var(--accent2);margin-top:1px}
   li .ds:empty{display:none}
@@ -147,6 +158,7 @@
   .musicbar{display:flex;align-items:center;gap:8px;margin:-4px 0 10px;font-size:13px;color:var(--muted);min-width:0}
   .musicbar span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .musicbar button{padding:4px 10px;font-size:13px;flex:none}
+  .musicbar[hidden]{display:none}
   .warnbox{color:var(--accent);font-size:13px;margin:8px 0 0}
   .finish{display:none;text-align:center;padding:30px 10px}
   .finish .big{font-size:34px;font-weight:800;color:var(--accent2)}
@@ -238,6 +250,9 @@
           <option value="tab">Swings - Tabata</option>
           <option value="hb">Humane Burpee Ladder</option>
         </optgroup>
+        <optgroup label="Full body">
+          <option value="fbc">Full Body Complex</option>
+        </optgroup>
         <optgroup label="Coureur des bois (running &amp; canoe tripping)">
           <option value="cdb1">CdB Day 1 · Hinge &amp; Pull</option>
           <option value="cdb2">CdB Day 2 · Single Leg &amp; Rotation</option>
@@ -273,6 +288,12 @@
     </label>
     <label id="tabWrap" hidden>Length
       <select id="tabSel"><option value="1">1 min</option><option value="2">2 min</option><option value="3">3 min</option><option value="4" selected>4 min</option><option value="5">5 min</option><option value="6">6 min</option><option value="7">7 min</option><option value="8">8 min</option><option value="9">9 min</option><option value="10">10 min</option></select>
+    </label>
+    <label id="fbcRoundsWrap" hidden>Rounds
+      <select id="fbcRoundsSel"><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6" selected>6</option><option value="7">7</option><option value="8">8</option></select>
+    </label>
+    <label id="fbcRestWrap" hidden>Rest between rounds
+      <select id="fbcRestSel"><option value="60">1 min</option><option value="90">1½ min</option><option value="120">2 min</option><option value="150" selected>2½ min</option><option value="180">3 min</option></select>
     </label>
     <label id="cdbRoundsWrap" hidden>Rounds
       <select id="cdbRoundsSel"><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option><option value="6">6</option></select>
@@ -346,7 +367,7 @@
     <button class="small" id="musicAdd">Add songs</button>
     <button class="small" id="musicClear" hidden>Clear</button>
     <span class="ok" id="musicInfo"></span>
-    <input type="file" id="musicFile" accept="audio/*" multiple hidden>
+    <input type="file" id="musicFile" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" multiple hidden>
   </div>
   <div class="note" id="voiceDiag" hidden></div>
   <div class="warnbox" id="pending" hidden>Changes will apply when you reset or finish this workout.</div>
@@ -471,7 +492,7 @@
   const streakRange=n=> n<=1 ? "1" : n<7 ? "2-6" : n<30 ? "7-29" : n<100 ? "30-99" : "100+";
   let settings = store.get("kb45_set_v2",{len:45,int:45,easy:false,voice:true,beep:true,seed:1});
   if(!settings.program) settings.program = settings.easy ? "easy" : "regular";
-  if(!settings.cad) settings.cad="2-1-3"; if(!settings.sets) settings.sets=6; if(!settings.sgRounds) settings.sgRounds=10; if(!settings.ssRounds) settings.ssRounds=10; if(!settings.ssMove) settings.ssMove="gsq"; if(!settings.tabRounds) settings.tabRounds=8; if(!settings.ubRounds) settings.ubRounds=5; if(!settings.hbTop) settings.hbTop=5; if(!settings.hbSwings) settings.hbSwings=15; if(!settings.hbPace) settings.hbPace="relaxed"; if(!settings.cdbRounds) settings.cdbRounds=5; if(!settings.ssSwings) settings.ssSwings="lib"; if(!settings.cdbMins) settings.cdbMins=20; if(!settings.snReps) settings.snReps=5; if(!settings.snSets) settings.snSets=20; if(!settings.ladTop) settings.ladTop=3; if(!settings.ladN) settings.ladN=3;
+  if(!settings.cad) settings.cad="2-1-3"; if(!settings.sets) settings.sets=6; if(!settings.sgRounds) settings.sgRounds=10; if(!settings.ssRounds) settings.ssRounds=10; if(!settings.ssMove) settings.ssMove="gsq"; if(!settings.tabRounds) settings.tabRounds=8; if(!settings.ubRounds) settings.ubRounds=5; if(!settings.hbTop) settings.hbTop=5; if(!settings.hbSwings) settings.hbSwings=15; if(!settings.hbPace) settings.hbPace="relaxed"; if(!settings.cdbRounds) settings.cdbRounds=5; if(!settings.fbcRounds) settings.fbcRounds=6; if(!settings.fbcRest) settings.fbcRest=150; if(!settings.ssSwings) settings.ssSwings="lib"; if(!settings.cdbMins) settings.cdbMins=20; if(!settings.snReps) settings.snReps=5; if(!settings.snSets) settings.snSets=20; if(!settings.ladTop) settings.ladTop=3; if(!settings.ladN) settings.ladN=3;
   // Each workout keeps its own options
   if(!settings.opts) settings.opts={ regular:{len:settings.len||45,int:settings.int||45}, easy:{len:settings.len||45,int:settings.int||45},
                                      sg:{int:45,rounds:10}, cps:{cad:settings.cad,sets:settings.sets} };
@@ -491,6 +512,14 @@
   const hbDur=n=>{ const [b,k]=HB_PACE[settings.hbPace]||HB_PACE.relaxed; return b+k*n; };
   function hbNote(){ const T=settings.hbTop||5, S=settings.hbSwings||15; let t=0; for(let n=T;n>=1;n--) t+=hbDur(n);
     return `Warm-up (five moves, 45 seconds each), then ${T} rounds of ${S} swings plus goblet squats and push-ups counting down from ${T} to 1 (${T*S} swings, ${T*(T+1)/2} squats, ${T*(T+1)/2} push-ups). Rounds start at ${hbDur(T)} seconds and drop ${(HB_PACE[settings.hbPace]||HB_PACE.relaxed)[1]} seconds each; rest whatever is left. About ${Math.round(t/60)} minutes.`; }
+  // Full Body Complex: six moves for reps, back to back, then a rest; each move gets a generous window (tap Skip when done)
+  const FBC=[["Thrusters","Squat and press in one move · 8 reps","squat",35],["Halo + Goblet Squat","One halo, then a squat · 8 reps","squat",45],
+             ["Clean + Reverse Lunge — Left","Clean to the rack, step back · 6 reps","complex",40],["Clean + Reverse Lunge — Right","Clean to the rack, step back · 6 reps","complex",40],
+             ["American Swings","Swing to overhead, ribs down · 8 reps","swing",25],["Curl + Horizontal Press","Curl to the chest, press straight out · 8 reps","arms",40],
+             ["Ballistic Rows","Hinge and snap the row, switch hands halfway · 20 reps","pull",40]];
+  const fbcRestTxt=sec=>sec%60?`${Math.floor(sec/60)}½ minutes`.replace(/^0½/,"½"):`${sec/60} minute${sec>60?"s":""}`;
+  function fbcNote(){ const R=settings.fbcRounds||6, rest=settings.fbcRest||150, per=FBC.reduce((a,x)=>a+x[3],0), tot=R*per+(R-1)*rest;
+    return `Warm-up, then ${R} rounds of six moves for reps, back to back: 8 thrusters, 8 halo + goblet squats, 6 clean + reverse lunges each side, 8 American swings, 8 curl + horizontal presses, 20 ballistic rows. Then ${fbcRestTxt(rest)} of rest. Each move has a generous time window: when you finish its reps, tap Skip to go straight to the next. Keep an eye on the list rather than waiting for the voice. About ${Math.round(tot/60)} minutes if you use the full windows.`; }
   // Coureur des bois: three sessions for cross-country running and canoe tripping
   const isCdb=p=>p==="cdb1"||p==="cdb2"||p==="cdb3";
   function cdbNote(p){ const R=settings.cdbRounds||5, M=settings.cdbMins||20, iv=settings.int||45;
@@ -508,14 +537,15 @@
     return `Warm-up, then ${settings.ssRounds||10} rounds of swings (${sw?reps(sw.cue):"10 reps"}) and ${m.name.toLowerCase()} (${reps(m.cue)})${m.sided?", alternating sides":""}, every ${settings.int||45}s.`; }
   function fixRounds(){   // C·P·S alternates sides, so rounds are even 2–60; swings + get-ups 2–12, even
     const ev=(v,lo,hi,d)=>{ v=Math.round((+v||d)/2)*2; return Math.min(hi,Math.max(lo,v)); };
-    settings.sets=ev(settings.sets,2,60,6); settings.sgRounds=ev(settings.sgRounds,2,12,10); settings.ssRounds=ev(settings.ssRounds,2,20,10); settings.snSets=ev(settings.snSets,10,40,20); settings.ubRounds=Math.min(10,Math.max(1,Math.round(+settings.ubRounds||5))); settings.hbTop=Math.min(10,Math.max(3,Math.round(+settings.hbTop||5))); settings.cdbRounds=Math.min(6,Math.max(3,Math.round(+settings.cdbRounds||5))); if(![10,12,14,16,18,20,24,30].includes(+settings.cdbMins)) settings.cdbMins=20; if(![10,15,20].includes(+settings.hbSwings)) settings.hbSwings=15; if(!HB_PACE[settings.hbPace]) settings.hbPace="relaxed"; }
+    settings.sets=ev(settings.sets,2,60,6); settings.sgRounds=ev(settings.sgRounds,2,12,10); settings.ssRounds=ev(settings.ssRounds,2,20,10); settings.snSets=ev(settings.snSets,10,40,20); settings.ubRounds=Math.min(10,Math.max(1,Math.round(+settings.ubRounds||5))); settings.hbTop=Math.min(10,Math.max(3,Math.round(+settings.hbTop||5))); settings.cdbRounds=Math.min(6,Math.max(3,Math.round(+settings.cdbRounds||5))); settings.fbcRounds=Math.min(8,Math.max(3,Math.round(+settings.fbcRounds||6))); if(![60,90,120,150,180].includes(+settings.fbcRest)) settings.fbcRest=150; if(![10,12,14,16,18,20,24,30].includes(+settings.cdbMins)) settings.cdbMins=20; if(![10,15,20].includes(+settings.hbSwings)) settings.hbSwings=15; if(!HB_PACE[settings.hbPace]) settings.hbPace="relaxed"; }
   function storeOpts(){ const p=settings.program||"regular";
-    settings.opts[p] = p==="cps" ? {cad:settings.cad,sets:settings.sets,int:settings.int} : p==="sg" ? {int:settings.int,rounds:settings.sgRounds} : p==="ss" ? {int:settings.int,rounds:settings.ssRounds,move:settings.ssMove,swings:settings.ssSwings} : p==="lad" ? {int:settings.int,top:settings.ladTop,n:settings.ladN,multi:!!settings.ladMulti} : p==="sn" ? {int:settings.int,reps:settings.snReps,sets:settings.snSets} : p==="tab" ? {int:settings.int,rounds:settings.tabRounds} : p==="ub" ? {int:settings.int,rounds:settings.ubRounds} : p==="hb" ? {int:settings.int,top:settings.hbTop,swings:settings.hbSwings,pace:settings.hbPace} : p==="cdb1"||p==="cdb2" ? {int:settings.int,rounds:settings.cdbRounds} : p==="cdb3" ? {int:60,mins:settings.cdbMins} : {len:settings.len,int:settings.int}; }
+    settings.opts[p] = p==="cps" ? {cad:settings.cad,sets:settings.sets,int:settings.int} : p==="sg" ? {int:settings.int,rounds:settings.sgRounds} : p==="ss" ? {int:settings.int,rounds:settings.ssRounds,move:settings.ssMove,swings:settings.ssSwings} : p==="lad" ? {int:settings.int,top:settings.ladTop,n:settings.ladN,multi:!!settings.ladMulti} : p==="sn" ? {int:settings.int,reps:settings.snReps,sets:settings.snSets} : p==="tab" ? {int:settings.int,rounds:settings.tabRounds} : p==="ub" ? {int:settings.int,rounds:settings.ubRounds} : p==="hb" ? {int:settings.int,top:settings.hbTop,swings:settings.hbSwings,pace:settings.hbPace} : p==="fbc" ? {int:settings.int,rounds:settings.fbcRounds,rest:settings.fbcRest} : p==="cdb1"||p==="cdb2" ? {int:settings.int,rounds:settings.cdbRounds} : p==="cdb3" ? {int:60,mins:settings.cdbMins} : {len:settings.len,int:settings.int}; }
   function loadOpts(p){ const o=settings.opts[p]||{};
     if(p==="cps"){ settings.cad=o.cad||"2-1-3"; settings.sets=o.sets||6; settings.int=o.int||60; }
     else if(p==="sg"){ settings.int=o.int||45; settings.sgRounds=o.rounds||10; }
     else if(p==="tab"){ settings.int=o.int||30; settings.tabRounds=o.rounds||8; }
     else if(p==="ub"){ settings.int=o.int||30; settings.ubRounds=o.rounds||5; }
+    else if(p==="fbc"){ settings.int=o.int||45; settings.fbcRounds=o.rounds||6; settings.fbcRest=o.rest||150; }
     else if(p==="cdb1"){ settings.int=o.int||60; settings.cdbRounds=o.rounds||5; }
     else if(p==="cdb2"){ settings.int=o.int||40; settings.cdbRounds=o.rounds||4; }
     else if(p==="cdb3"){ settings.int=60; settings.cdbMins=o.mins||20; }
@@ -587,7 +617,7 @@
   let cooling=false, afterFinish=false;
   const PROG=()=> settings.program || (settings.easy ? "easy" : "regular");
   const IV=()=> cooling ? 40 : (settings.int||45);
-  const PROG_NAMES={regular:"Regular", easy:"Easy day", sg:"Swings + Get-ups", ss:"Swings + Strength", lad:"Clean & Press Ladders", sn:"Snatch Practice (advanced)", tab:"Swings - Tabata", ub:"Upper Body Tabata", hb:"Humane Burpee Ladder", cdb1:"Coureur des bois · Day 1: Hinge & Pull", cdb2:"Coureur des bois · Day 2: Single Leg & Rotation", cdb3:"Coureur des bois · Day 3: Conditioning", cps:"Clean · Press · Squat"};
+  const PROG_NAMES={regular:"Regular", easy:"Easy day", sg:"Swings + Get-ups", ss:"Swings + Strength", lad:"Clean & Press Ladders", sn:"Snatch Practice (advanced)", tab:"Swings - Tabata", ub:"Upper Body Tabata", hb:"Humane Burpee Ladder", fbc:"Full Body Complex", cdb1:"Coureur des bois · Day 1: Hinge & Pull", cdb2:"Coureur des bois · Day 2: Single Leg & Rotation", cdb3:"Coureur des bois · Day 3: Conditioning", cps:"Clean · Press · Squat"};
   // Swings + Strength: the strength move people choose. Reps come from the exercise library (so they follow your edits and the interval).
   // Clean & Press borrows the Overhead Press reps. Sided moves alternate sides round by round.
   const SS_MOVES=[["mix","Mixed (from your library)"],["gsq","Goblet Squat"],["thruster","Goblet Thruster"],["cpress","Clean & Press"],["pushup","Push-Ups"],["rlunge","Goblet Reverse Lunge"],["row","Bent-Over Row"],["halo","Halos"]];
@@ -600,6 +630,7 @@
     if(p==="sg") return "Swings + Get-ups · "+(settings.sgRounds||10)+" + "+(settings.sgRounds||10);
     if(p==="tab") return "Swings - Tabata · "+Math.round((settings.tabRounds||8)/2)+" min";
     if(p==="ub") return "Upper Body Tabata · "+(settings.ubRounds||5)+" rounds";
+    if(p==="fbc") return "Full Body Complex · "+(settings.fbcRounds||6)+" rounds · "+fbcRestTxt(settings.fbcRest||150)+" rest";
     if(p==="cdb1"||p==="cdb2") return PROG_NAMES[p]+" · "+(settings.cdbRounds||5)+" rounds";
     if(p==="cdb3") return PROG_NAMES[p]+" · "+(settings.cdbMins||20)+"-min EMOM";
     if(p==="hb") return "Humane Burpee Ladder · "+(settings.hbTop||5)+" to 1";
@@ -633,6 +664,16 @@
       w.splice(5); w.forEach(e=>{ e.dur=45; });
       const main=[], R=settings.tabRounds||8;
       for(let i=1;i<=R;i++){ const g=[`Swings (${i} of ${R})`,"All out for 20 seconds, then rest","swing","swing2"]; g.dur=30; g.rest=10; main.push(g); }
+      return {plan:w.concat(main), empty:false, slots:w.length+main.length};
+    }
+    if(prog==="fbc"){
+      const keep=settings.int; settings.int=45; const wl=library().filter(x=>x.on); settings.int=keep;
+      const w=[]; wl.filter(x=>x.mode==="warmup").forEach(x=>w.push(...expand(x))); w.splice(5); w.forEach(e=>{ e.dur=45; });
+      const main=[], R=settings.fbcRounds||6, rest=settings.fbcRest||150;
+      for(let r=1;r<=R;r++){
+        FBC.forEach(([n,c,t,d])=>{ const e=[`${n} (round ${r} of ${R})`,c,t,"fbc"]; e.dur=d; main.push(e); });
+        if(r<R){ const e=[`Rest (round ${r} of ${R} done)`,`Breathe, shake it out, set up for the next round · ${fbcRestTxt(rest)}`,"rest","rest"]; e.dur=rest; main.push(e); }
+      }
       return {plan:w.concat(main), empty:false, slots:w.length+main.length};
     }
     if(prog==="cdb1"||prog==="cdb2"||prog==="cdb3"){
@@ -767,6 +808,90 @@
 
   function rebuild(){ built=buildPlan(); plan=built.plan; dirty=false; $("pending").hidden=true; }
 
+  // ---------- Exercise demos: animated stick figures (side view) + how-to steps + a video search link ----------
+  // A pose: torso lean t (deg, + leans forward), legs as [thigh, shin] absolute angles from straight down (+ = forward),
+  // and the hand either as arm angles or as an IK target {hx,hy} relative to the shoulder. The figure is grounded automatically.
+  const DEMO={
+    swing2:{steps:["Hinge: push your hips back, shins nearly vertical, and hike the bell back between your thighs.","Snap your hips forward and squeeze your glutes. The bell floats to chest height; your arms just guide it.","Let it fall, then hinge again as your forearms meet your thighs. Breathe out at the top."],
+      frames:[  // hike → hip snap → float → fall → catch in the hinge (feet stay planted, the hips do the work)
+        {t:58,legs:[[34,-2],[34,-2]],hand:{hx:-40,hy:28},el:"down",bell:"hand",d:230},
+        {t:14,legs:[[6,-2],[6,-2]],hand:{hx:14,hy:47},el:"down",bell:"hand",d:380},
+        {t:-6,legs:[[-6,0],[-6,0]],hand:{hx:49,hy:4},el:"down",bell:"hand",d:260},
+        {t:-2,legs:[[-2,0],[-2,0]],hand:{hx:38,hy:30},el:"down",bell:"hand",d:260},
+        {t:34,legs:[[22,-2],[22,-2]],hand:{hx:4,hy:48},el:"down",bell:"hand",d:300}]},
+    gsq:{steps:["Hold the bell by the horns at your chest, elbows tucked in.","Sit down between your heels, chest up, knees tracking over your toes.","Go as deep as you can with a neutral back, then drive up through your whole foot."],
+      frames:[{t:4,legs:[[0,0],[0,0]],hand:{hx:16,hy:12},el:"down",bell:"chest",d:900},{t:28,legs:[[82,-30],[82,-30]],hand:{hx:16,hy:12},el:"down",bell:"chest",d:900}]},
+    press:{steps:["Clean the bell to the rack: handle in your palm, bell resting on your forearm, elbow tucked to your ribs.","Squeeze your glutes and fist, brace, and press straight up. Your head moves through as your arm locks out by your ear.","Lower it under control back to the rack. Switch sides."],
+      frames:[{t:0,legs:[[0,0],[0,0]],hand:{hx:12,hy:-4},el:"down",bell:"rack",d:800},{t:0,legs:[[0,0],[0,0]],hand:{hx:3,hy:-49},el:"down",bell:"rack",d:800}]},
+    row:{steps:["Stagger your stance and hinge forward with a flat back; your free hand can rest on your front thigh.","Pull the bell to your hip, leading with the elbow, and squeeze your shoulder blade back.","Lower it until your arm is straight. Keep your hips and shoulders square."],
+      frames:[{t:68,legs:[[24,-4],[-8,4]],hand:{hx:0,hy:48},bell:"hand",d:800},{t:68,legs:[[24,-4],[-8,4]],hand:{hx:-22,hy:22},bell:"hand",d:800}]},
+    halo:{steps:["Hold the bell upside down by the horns at your chest.","Circle it around your head, close to your neck: past one ear, behind your head (where it hangs right side up), past the other ear.","Ribs down and glutes tight so your back doesn't arch. Switch direction each set."],
+      front:true, frames:[{ph:0,d:450},{ph:90,d:450},{ph:180,d:450},{ph:270,d:450}]}
+  };
+  const DEMO_ALIAS={swing1:"swing2", hkpress:"press"};
+  const demoFor=id=>DEMO[id]||DEMO[DEMO_ALIAS[id]]||null;
+  function demoPose(f){
+    const R=Math.PI/180, L={torso:52,ua:26,fa:24,th:34,sh:34}, P={};
+    const hip=[0,0], sho=[hip[0]+L.torso*Math.sin(f.t*R), hip[1]-L.torso*Math.cos(f.t*R)];
+    const legs=f.legs.map(([a,b])=>{ const k=[hip[0]+L.th*Math.sin(a*R), hip[1]+L.th*Math.cos(a*R)]; return [k,[k[0]+L.sh*Math.sin(b*R), k[1]+L.sh*Math.cos(b*R)]]; });
+    // two-bone IK from the shoulder to the hand target (elbow bends down/back)
+    let tx=f.hand.hx, ty=f.hand.hy, d=Math.hypot(tx,ty); const mx=L.ua+L.fa-0.5; if(d>mx){ tx*=mx/d; ty*=mx/d; d=mx; }
+    const base=Math.atan2(ty,tx), cosA=(L.ua*L.ua+d*d-L.fa*L.fa)/(2*L.ua*d), A=Math.acos(Math.max(-1,Math.min(1,cosA)));
+    const e1=[sho[0]+L.ua*Math.cos(base+A), sho[1]+L.ua*Math.sin(base+A)], e2=[sho[0]+L.ua*Math.cos(base-A), sho[1]+L.ua*Math.sin(base-A)];
+    const elb = f.el==="down" ? (e1[1]>=e2[1]?e1:e2) : f.el==="up" ? (e1[1]<e2[1]?e1:e2) : e1, hand=[sho[0]+tx, sho[1]+ty];
+    const head=[sho[0]+12*Math.sin(f.t*R), sho[1]-12*Math.cos(f.t*R)];
+    const low=Math.max(...legs.map(l=>l[1][1])); const dy=184-low;      // ground the feet
+    const dx=100-legs[0][1][0];                                         // and keep the front foot planted
+    const m=p=>[p[0]+dx, p[1]+dy];
+    return {hip:m(hip), sho:m(sho), head:m(head), legs:legs.map(l=>[m(l[0]),m(l[1])]), elb:m(elb), hand:m(hand), bell:f.bell};
+  }
+  function demoLerp(a,b,u){ const e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2, L=(x,y)=>x+(y-x)*e;
+    if(a.ph!=null){ // front view (halo): the bell circles the head; upside down in front, hanging right side up behind the neck
+      const dph=((b.ph-a.ph+360)%360)||360, ph=(a.ph+dph*e)*Math.PI/180, c=Math.cos(ph);
+      return {bx:22*Math.sin(ph), by: c>0 ? -8+18*c : -8-6*c, back: c< -0.25 }; }
+    return {el:a.el, t:L(a.t,b.t), legs:a.legs.map((g,i)=>[L(g[0],b.legs[i][0]),L(g[1],b.legs[i][1])]), hand:{hx:L(a.hand.hx,b.hand.hx),hy:L(a.hand.hy,b.hand.hy)}, bell:a.bell}; }
+  function demoDrawFront(svg,f){
+    const ln=(a,b)=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"/>`;
+    const cx=110, neck=[cx,78], hip=[cx,130], sl=[cx-17,84], sr=[cx+17,84], bell=[cx+f.bx, neck[1]+f.by-4];
+    const ik=(sh,side)=>{ const tx=bell[0]-sh[0], ty=bell[1]+(f.back?-3:6)-sh[1]; let d=Math.hypot(tx,ty); const mx=49; const k=d>mx?mx/d:1; const hx=sh[0]+tx*k, hy=sh[1]+ty*k; d=Math.min(d,mx);
+      const base=Math.atan2(ty,tx), A=Math.acos(Math.max(-1,Math.min(1,(26*26+d*d-24*24)/(2*26*d||1)))), sg=side; return [[sh[0]+26*Math.cos(base+sg*A), sh[1]+26*Math.sin(base+sg*A)],[hx,hy]]; };
+    const [el,hl]=ik(sl,-1), [er,hr]=ik(sr,1);
+    // in front the bell is held upside down (ball above the handle); behind the neck it hangs right side up (handle above the ball)
+    const bellSvg = f.back
+      ? `<g fill="#f2d21b" opacity="0.6"><circle cx="${bell[0].toFixed(1)}" cy="${(bell[1]+4).toFixed(1)}" r="9"/><path d="M${(bell[0]-6).toFixed(1)} ${(bell[1]-3).toFixed(1)} a6 6 0 0 1 12 0" fill="none" stroke="#f2d21b" stroke-width="2.5"/></g>`
+      : `<g fill="#f2d21b"><circle cx="${bell[0].toFixed(1)}" cy="${(bell[1]-2).toFixed(1)}" r="9"/><path d="M${(bell[0]-6).toFixed(1)} ${(bell[1]+5).toFixed(1)} a6 6 0 0 0 12 0" fill="none" stroke="#f2d21b" stroke-width="2.5"/></g>`;
+    const body=`<g stroke="#e9edf3" stroke-width="5" stroke-linecap="round" fill="none">${ln(hip,[cx-14,184])}${ln(hip,[cx+14,184])}${ln(neck,hip)}${ln(sl,sr)}${ln(sl,el)}${ln(el,hl)}${ln(sr,er)}${ln(er,hr)}</g>
+      <circle cx="${cx}" cy="64" r="11" fill="#0b0c0f" stroke="#e9edf3" stroke-width="4"/>`;
+    svg.innerHTML=`<line x1="20" y1="185" x2="200" y2="185" stroke="#2a2e36" stroke-width="2"/>`+(f.back? bellSvg+body : body+bellSvg);
+  }
+  function demoDraw(svg,f){
+    if(f.ph!=null){ const c=Math.cos(f.ph*Math.PI/180); f={bx:22*Math.sin(f.ph*Math.PI/180), by:c>0?-8+18*c:-8-6*c, back:c< -0.25}; }
+    if(f.bx!=null) return demoDrawFront(svg,f);
+    const p=demoPose(f), ln=(a,b)=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"/>`;
+    const bellPos = p.bell==="chest" ? [p.hand[0]+2,p.hand[1]+6] : p.bell==="rack" ? [p.hand[0]+5,p.hand[1]+2] : [p.hand[0],p.hand[1]+9];
+    svg.innerHTML=`<line x1="20" y1="185" x2="200" y2="185" stroke="#2a2e36" stroke-width="2"/>
+      <g stroke="#e9edf3" stroke-width="5" stroke-linecap="round" fill="none">${p.legs.map((l,i)=>`<g opacity="${i?0.55:1}">${ln(p.hip,l[0])}${ln(l[0],l[1])}${ln(l[1],[l[1][0]+9,l[1][1]])}</g>`).join("")}
+      ${ln(p.hip,p.sho)}${ln(p.sho,p.elb)}${ln(p.elb,p.hand)}</g>
+      <circle cx="${p.head[0].toFixed(1)}" cy="${p.head[1].toFixed(1)}" r="9" fill="#0b0c0f" stroke="#e9edf3" stroke-width="4"/>
+      <g fill="#f2d21b"><circle cx="${bellPos[0].toFixed(1)}" cy="${(bellPos[1]+3).toFixed(1)}" r="8"/><path d="M${(bellPos[0]-5).toFixed(1)} ${(bellPos[1]-1).toFixed(1)} a5 5 0 0 1 10 0" fill="none" stroke="#f2d21b" stroke-width="2.5"/></g>`;
+  }
+  function openDemo(id,name){
+    const d=demoFor(id); if(!d) return; track("demo-open",{id});
+    openModal(name, b=>{
+      b.classList.add("demo");
+      const svg=document.createElementNS("http://www.w3.org/2000/svg","svg"); svg.setAttribute("viewBox","0 0 220 200"); svg.setAttribute("class","demosvg"); svg.setAttribute("role","img"); svg.setAttribute("aria-label","Animated stick figure doing "+name);
+      b.appendChild(svg);
+      const ol=document.createElement("ol"); d.steps.forEach(t=>{ const li=document.createElement("li"); li.textContent=t; ol.appendChild(li); }); b.appendChild(ol);
+      const a=document.createElement("a"); a.href="https://www.youtube.com/results?search_query="+encodeURIComponent("kettlebell "+name.replace(/ —.*$/,"")+" how to"); a.target="_blank"; a.rel="noopener"; a.textContent="Watch a video demo on YouTube ↗"; b.appendChild(a);
+      const fine=document.createElement("div"); fine.className="fine"; fine.textContent="The stick figure shows the shape of the move, not every detail. If you're new to a lift, watch a coach first."; b.appendChild(fine);
+      const fr=d.frames; let i=0, t0=performance.now();
+      const step=now=>{ if(!svg.isConnected) return; const a=fr[i], z=fr[(i+1)%fr.length]; let u=(now-t0)/a.d; if(u>=1){ i=(i+1)%fr.length; t0=now; u=0; }
+        demoDraw(svg, demoLerp(fr[i], fr[(i+1)%fr.length], Math.min(1,u))); requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+  }
+  function demoBtn(id,name){ if(!demoFor(id)) return null; const bt=document.createElement("button"); bt.className="demob"; bt.type="button"; bt.textContent="▶"; bt.title="See how";
+    bt.setAttribute("aria-label","How to do "+name); bt.onclick=ev=>{ ev.stopPropagation(); openDemo(id,name.replace(/ \((round|set|minute|[0-9]).*\)$/,"")); }; return bt; }
   function renderList(){
     const ol=$("list"), q=document.getElementById("quoteBox");
     if(q && ol.contains(q)) quoteHome.after(q);          // rescue the quote panel before the list is rebuilt
@@ -776,6 +901,7 @@
       if(i<idx) li.className="done"; if(i===idx) li.className="cur";
       li.innerHTML=`<span class="n">${i+1}</span><span class="nmw"><span class="nm"></span><span class="ds"></span></span><span class="t"></span>`;
       li.querySelector(".nm").textContent=e[0]; li.querySelector(".t").textContent=e[2];
+      { const db=demoBtn(e[3], e[0]); if(db) li.querySelector(".nm").appendChild(db); }
       li.querySelector(".ds").textContent = e[3]==="cps" ? (()=>{ const [c,p,q]=(settings.cad||"2-1-3").split("-").map(Number); return `${c} clean${c>1?"s":""}, ${p} press${p>1?"es":""}, ${q} squat${q>1?"s":""}`; })() : dose(e);
       ol.appendChild(li);
     });
@@ -800,6 +926,7 @@
 
   // Guidance under the controls: one set of tips for the daily mix, and one for each group of named workouts
   const GUIDE={
+    fbc: `A one-bell complex: six moves done for reps, one after another, then a proper rest. Each move gets a generous time window, but the reps are the goal, not the clock. When you finish, tap <b>Skip</b> and move on. Glance at the exercise list (or switch on "Display scrolling exercise list") so you always know what's next.<br><br>Pick a bell you can press and lunge with for all six rounds; the thrusters and American swings will tell you if it's too heavy.<br><br>Progress by shortening the rest before adding weight or rounds.`,
     cdb: `Three kettlebell sessions a week for cross-country running and canoe tripping: hips and glutes, single-leg stability, a rotational core, pulling endurance, grip and carrying. Do them on non-consecutive days and run on the others, and don't put Day 2 (single-leg) the day before a hard run.<br><br>Use a heavier bell for carries, swings and rows, and a lighter one for get-ups and presses if you have two. Carries are about posture: stay tall and level, like a portage.<br><br>Progress by adding a round, or on Day 3 a few minutes, before adding weight.`,
     hb: `Based on Dan John's "Humane Burpee": each round is swings, then goblet squats, then push-ups, with the squats and push-ups counting down by one each round. Work through the round, then rest until the voice starts the next one.<br><br>Keep the swings crisp and the push-ups strict; drop to your knees or elevate your hands rather than sag. If you're finishing with lots of time to spare, switch the Pace from Relaxed to Steady or Brisk first. After that, add a rung to the top of the ladder or go up a bell size, but only on the swings and squats.<br><br>Stop a round early rather than lose form.`,
     ub: `Six upper-body moves back to back: 20 seconds of steady, controlled reps, then 10 seconds to breathe. Pick a lighter bell than your press weight; the short rests add up fast.<br><br>Keep your ribs down and glutes tight so your back stays out of it. No swinging the curls or yanking the rows. On upright rows, stop at chest height if your shoulders pinch.<br><br>Progress by adding a round before you add weight. Stop a set early rather than lose form.`,
@@ -808,7 +935,7 @@
     sw: `Swings are a hip snap, not a squat or an arm lift. Hike the bell back, stand up hard, and let it float. Then rest for the rest of the interval: crisp sets beat tired ones.<br><br>Add reps a little at a time, or shorten the interval. When you go up a bell size, drop back to fewer reps and build up again. In Tabata, keep good form for all 20 seconds rather than chasing reps.<br><br>Stop a set when your back takes over from your hips, or your grip starts to fail. Get-ups should be slow and controlled, with your eyes on the bell the whole time.<br><br>Get professional coaching, use good technique, and stop if you feel any sharp pain or discomfort.<br><br>Your settings and library are saved on this device.`,
     sn: `A snatch is like a clean and press in one smooth motion, without a pause in the rack, driven by the hips rather than the arm. Punch through at the top so the bell rolls around your wrist instead of flipping over and banging it. Switch hands every set and use the rest to recover your grip.<br><br>Consider lowering the bell to the rack position on the way down at the start, before dropping it into the next backswing. Build towards the 100-snatches-in-5-minutes standard over weeks, not days: add a rep per set, or shorten the rest, one step at a time.<br><br>Look after your hands. Watch for hot spots or tears, and stop if your shoulder or lower back complains. If you're new to snatching, learn it from a coach before using this workout.<br><br>Get professional coaching, use good technique, and stop if you feel any sharp pain or discomfort.<br><br>Your settings and library are saved on this device.`
   };
-  function renderGuide(){ const p=PROG(), g = p==="lad"||p==="cps" ? "cp" : p==="sg"||p==="ss"||p==="tab" ? "sw" : p==="sn" ? "sn" : p==="ub" ? "ub" : p==="hb" ? "hb" : isCdb(p) ? "cdb" : "mix";
+  function renderGuide(){ const p=PROG(), g = p==="lad"||p==="cps" ? "cp" : p==="sg"||p==="ss"||p==="tab" ? "sw" : p==="sn" ? "sn" : p==="ub" ? "ub" : p==="hb" ? "hb" : p==="fbc" ? "fbc" : isCdb(p) ? "cdb" : "mix";
     const el_=$("guideNote"); if(el_ && el_.dataset.g!==g){ el_.innerHTML=GUIDE[g]; el_.dataset.g=g; } }
   function renderHead(){ renderChainIcon(); renderGuide();
     const p=PROG();
@@ -827,10 +954,12 @@
     $("snRepsWrap").hidden = $("snSetsWrap").hidden = p!=="sn";
     $("tabWrap").hidden = p!=="tab"; if(p==="tab") $("intWrap").hidden = true;
     $("ubWrap").hidden = p!=="ub"; if(p==="ub") $("intWrap").hidden = true;
+    $("fbcRoundsWrap").hidden = $("fbcRestWrap").hidden = p!=="fbc"; if(p==="fbc") $("intWrap").hidden = true;
+    $("fbcRoundsSel").value=String(settings.fbcRounds||6); $("fbcRestSel").value=String(settings.fbcRest||150);
     $("cdbRoundsWrap").hidden = !(p==="cdb1"||p==="cdb2"); $("cdbMinWrap").hidden = p!=="cdb3"; if(p==="cdb3") $("intWrap").hidden = true;
     $("cdbRoundsSel").value=String(settings.cdbRounds||5); $("cdbMinSel").value=String(settings.cdbMins||20);
     $("hbTopWrap").hidden = $("hbSwWrap").hidden = $("hbPaceWrap").hidden = p!=="hb"; $("hbPaceSel").value=settings.hbPace||"relaxed"; if(p==="hb") $("intWrap").hidden = true; $("hbTopSel").value=String(settings.hbTop||5); $("hbSwSel").value=String(settings.hbSwings||15); $("ubSel").value=String(settings.ubRounds||5);
-    $("optNote").textContent = isCdb(p) ? cdbNote(p) : p==="tab" ? tabNote() : p==="ub" ? ubNote() : p==="hb" ? hbNote() : p==="sn" ? snNote() : p==="lad" ? ladNote() : p==="ss" ? ssNote() : p==="sg" ? `Warm-up, then ${settings.sgRounds||10} sets of swings (1- or 2-handed) every ${settings.int||45}s, followed by ${settings.sgRounds||10} get-ups every 60s, alternating sides.` : p==="cps" ? cpsNote() : "";
+    $("optNote").textContent = p==="fbc" ? fbcNote() : isCdb(p) ? cdbNote(p) : p==="tab" ? tabNote() : p==="ub" ? ubNote() : p==="hb" ? hbNote() : p==="sn" ? snNote() : p==="lad" ? ladNote() : p==="ss" ? ssNote() : p==="sg" ? `Warm-up, then ${settings.sgRounds||10} sets of swings (1- or 2-handed) every ${settings.int||45}s, followed by ${settings.sgRounds||10} get-ups every 60s, alternating sides.` : p==="cps" ? cpsNote() : "";
   }
   // ---------- Something to read under the controls: one card per set ----------
   // Original lines (no attributed quotes). Sponsor slot stays off until there's a deal.
@@ -1051,6 +1180,7 @@
   function startPreroll(){
     const first=plan[0], P_=PROG(), setPre=(P_==="regular"||P_==="easy")?"Set 1, ":"";
     const intro = P_==="tab" ? `Tabata swings. A short warm-up, then ${settings.tabRounds||8} rounds: twenty seconds of swings, ten seconds of rest.`
+               : P_==="fbc" ? `Full body complex. A short warm-up, then ${settings.fbcRounds||6} rounds of six moves for reps, then rest. When you finish a move, tap skip to go to the next one.`
                : P_==="cdb1" ? `Coureur des bois, day one: hinge and pull. A short warm-up, then ${settings.cdbRounds||5} rounds of swings, rows, goblet squats and suitcase carries, ${IV()} seconds each.`
                : P_==="cdb2" ? `Coureur des bois, day two: single leg and rotation. A short warm-up, then ${settings.cdbRounds||5} rounds of split squats, single-leg deadlifts, get-ups, halos, chops and carries.`
                : P_==="cdb3" ? `Coureur des bois, day three: conditioning. A short warm-up, then a ${settings.cdbMins||20} minute E-mom. Odd minutes, fifteen swings. Even minutes, five cleans and five presses each side. Then a one minute goblet carry.`
@@ -1151,6 +1281,7 @@
         const nm=document.createElement("span"); nm.className="nm"; nm.textContent=x.name;
         nm.onclick=()=>{ cb.checked=!cb.checked; cb.onchange(); };   // tapping the name works too
         if(x.sided){ const b=document.createElement("span"); b.className="lr"; b.textContent="L/R"; nm.appendChild(b); }
+        { const db=demoBtn(x.id, x.name); if(db) nm.appendChild(db); }
         li.append(cb,nm);
         const ctl=document.createElement("div"); ctl.className="ctl"; li.appendChild(ctl);
         if(x.dose){
@@ -1314,13 +1445,25 @@
     r.onupgradeneeded=()=>r.result.createObjectStore("tracks",{keyPath:"id",autoIncrement:true});
     r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }catch(e){ rej(e); } }); }
   async function musicLoad(){ try{ const db=await mdb(); musicTracks=await new Promise((res,rej)=>{ const q=db.transaction("tracks").objectStore("tracks").getAll(); q.onsuccess=()=>res(q.result||[]); q.onerror=()=>rej(q.error); }); }catch(e){ musicTracks=[]; } musicRender(); }
-  async function musicAdd(files){ const list=[...files].filter(f=>/^audio\//.test(f.type)||/\.(mp3|m4a|aac|wav|ogg|flac)$/i.test(f.name)); if(!list.length) return;
-    $("musicInfo").textContent="Saving…";
-    try{ const db=await mdb(); await new Promise((res,rej)=>{ const tx=db.transaction("tracks","readwrite"), st=tx.objectStore("tracks");
-      list.forEach(f=>st.add({name:f.name.replace(/\.[^.]+$/,""), blob:f})); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); });
-      settings.music=true; saveSettings(); track("music-add",{n:list.length}); }
-    catch(e){ $("musicInfo").textContent="Couldn't save those songs (the phone may be low on space)."; return; }
-    musicLoad(); }
+  async function musicAdd(files){
+    const all=[...files], ok=/\.(mp3|m4a|aac|mp4|wav|ogg|oga|opus|flac|webm)$/i;
+    const list=all.filter(f=>ok.test(f.name)||/^audio\/(?!x-ms-wma)/.test(f.type||"")), wrong=all.filter(f=>!list.includes(f));
+    const info=$("musicInfo"); let saved=0; const failed=[];
+    try{ if(navigator.storage&&navigator.storage.persist) await navigator.storage.persist(); }catch(e){}
+    let db=null; try{ db=await mdb(); }catch(e){ info.textContent="This browser won't let the app store songs (private browsing?)."; return; }
+    for(let i=0;i<list.length;i++){ const f=list[i];
+      info.textContent=`Saving ${i+1} of ${list.length}…`;
+      try{ await new Promise((res,rej)=>{ const tx=db.transaction("tracks","readwrite");     // one song per save, so one bad file can't sink the rest
+          tx.objectStore("tracks").add({name:f.name.replace(/\.[^.]+$/,""), blob:f}); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); tx.onabort=()=>rej(tx.error); });
+        saved++; }
+      catch(e){ failed.push(f.name); if(e&&e.name==="QuotaExceededError") break; } }
+    if(saved){ settings.music=true; saveSettings(); track("music-add",{n:saved}); }
+    await musicLoad();
+    const notes=[];
+    if(wrong.length) notes.push(`${wrong.length} skipped (not a supported format${wrong.some(f=>/\.wma$/i.test(f.name))?"; .wma files need converting to MP3":""})`);
+    if(failed.length) notes.push(`${failed.length} couldn't be saved${failed.length<list.length-saved+1?"":""}, the phone may be low on space`);
+    if(notes.length) info.textContent=`Added ${saved}. `+notes.join(". ")+".";
+  }
   async function musicClear(){ musicStop(); try{ const db=await mdb(); await new Promise(res=>{ const tx=db.transaction("tracks","readwrite"); tx.objectStore("tracks").clear(); tx.oncomplete=res; tx.onerror=res; }); }catch(e){} musicTracks=[]; musicRender(); }
   function musicRender(){ const n=musicTracks.length;
     $("musicChk").checked=!!settings.music && n>0; $("musicChk").disabled=!n;
@@ -1488,7 +1631,7 @@
 
   // ---------- About & feedback ----------
   const GUIDE_URL = "https://kettlebellsworkouts.com/beginners-guide-to-kettlebell-training/";
-  const APP_VERSION = "1.9.31";
+  const APP_VERSION = "1.9.36";
   try{ $("verTag").textContent="v"+APP_VERSION; }catch(e){}
   const FEEDBACK = "hello@kbcatalyst.ca";
   // Fill in device details so people don't have to know them; nothing is sent unless they choose to send the email
@@ -1598,7 +1741,7 @@
   function b32dec(str){ const out=[]; let bits=0,val=0; for(const ch of str){ const i=B32.indexOf(ch); if(i<0) throw new Error("bad"); val=(val<<5)|i; bits+=5; if(bits>=8){ out.push((val>>>(bits-8))&255); bits-=8; } } return new Uint8Array(out); }
   function exportCode(withChain){
     const custom=user.custom.map(c=>({id:c.id,name:c.name,cue:c.cue,mode:c.mode,sided:c.sided,freq:c.freq}));
-    const payload={v:1,s:{len:settings.len,int:settings.int,easy:PROG()==="easy",program:PROG(),cad:settings.cad,sets:settings.sets,sgRounds:settings.sgRounds,ssRounds:settings.ssRounds,ssMove:settings.ssMove,ssSwings:settings.ssSwings,ladTop:settings.ladTop,ladN:settings.ladN,ladMulti:!!settings.ladMulti,snReps:settings.snReps,snSets:settings.snSets,tabRounds:settings.tabRounds,ubRounds:settings.ubRounds,hbTop:settings.hbTop,hbSwings:settings.hbSwings,hbPace:settings.hbPace,cdbRounds:settings.cdbRounds,cdbMins:settings.cdbMins,seed:curSeed(),scale:settings.scale!==false},o:user.over,c:custom};
+    const payload={v:1,s:{len:settings.len,int:settings.int,easy:PROG()==="easy",program:PROG(),cad:settings.cad,sets:settings.sets,sgRounds:settings.sgRounds,ssRounds:settings.ssRounds,ssMove:settings.ssMove,ssSwings:settings.ssSwings,ladTop:settings.ladTop,ladN:settings.ladN,ladMulti:!!settings.ladMulti,snReps:settings.snReps,snSets:settings.snSets,tabRounds:settings.tabRounds,ubRounds:settings.ubRounds,hbTop:settings.hbTop,hbSwings:settings.hbSwings,hbPace:settings.hbPace,cdbRounds:settings.cdbRounds,cdbMins:settings.cdbMins,fbcRounds:settings.fbcRounds,fbcRest:settings.fbcRest,seed:curSeed(),scale:settings.scale!==false},o:user.over,c:custom};
     if(withChain){ payload.h=hist(); payload.g=!!settings.grace; }
     return "w"+b32enc(new TextEncoder().encode(JSON.stringify(payload)));
   }
@@ -1610,7 +1753,7 @@
   }
   function applyCode(p){
     user={over:p.o||{},custom:(p.c||[]).map(c=>Object.assign({tag:"custom",custom:true,freq:1},c))}; saveUser();
-    Object.assign(settings,{len:+p.s.len||45,int:+p.s.int||45,easy:!!p.s.easy,program:p.s.program||(p.s.easy?"easy":"regular"),cad:p.s.cad||"2-1-3",sets:+p.s.sets||6,sgRounds:+p.s.sgRounds||10,ssRounds:+p.s.ssRounds||10,ssMove:p.s.ssMove||"gsq",ssSwings:p.s.ssSwings||"lib",ladTop:+p.s.ladTop||3,ladN:+p.s.ladN||3,ladMulti:!!p.s.ladMulti,snReps:+p.s.snReps||5,snSets:+p.s.snSets||20,tabRounds:+p.s.tabRounds||8,ubRounds:+p.s.ubRounds||5,hbTop:+p.s.hbTop||5,hbSwings:+p.s.hbSwings||15,hbPace:p.s.hbPace||"relaxed",cdbRounds:+p.s.cdbRounds||5,cdbMins:+p.s.cdbMins||20,seed:+p.s.seed||1,seedDay:todayKey(),scale:p.s.scale!==false}); fixRounds();
+    Object.assign(settings,{len:+p.s.len||45,int:+p.s.int||45,easy:!!p.s.easy,program:p.s.program||(p.s.easy?"easy":"regular"),cad:p.s.cad||"2-1-3",sets:+p.s.sets||6,sgRounds:+p.s.sgRounds||10,ssRounds:+p.s.ssRounds||10,ssMove:p.s.ssMove||"gsq",ssSwings:p.s.ssSwings||"lib",ladTop:+p.s.ladTop||3,ladN:+p.s.ladN||3,ladMulti:!!p.s.ladMulti,snReps:+p.s.snReps||5,snSets:+p.s.snSets||20,tabRounds:+p.s.tabRounds||8,ubRounds:+p.s.ubRounds||5,hbTop:+p.s.hbTop||5,hbSwings:+p.s.hbSwings||15,hbPace:p.s.hbPace||"relaxed",cdbRounds:+p.s.cdbRounds||5,cdbMins:+p.s.cdbMins||20,fbcRounds:+p.s.fbcRounds||6,fbcRest:+p.s.fbcRest||150,seed:+p.s.seed||1,seedDay:todayKey(),scale:p.s.scale!==false}); fixRounds();
     try{ storeOpts(); }catch(e){}
     if(p.h && typeof p.h==="object"){ const h=hist(); Object.keys(p.h).forEach(k=>{ const e=p.h[k]; if(/^\d{4}-\d\d-\d\d$/.test(k) && e && e.b>=0 && e.b<=3) h[k]={b:+e.b, m:+e.m||0}; if(Array.isArray(e.x)){ const x=e.x.map(Number).filter(v=>v>=0&&v<=3&&v!==+e.b); if(x.length) h[k].x=x; } }); trimHist(); settings.grace=!!p.g; }
     else if(Array.isArray(p.d)){ const h=hist(); p.d.forEach(k=>{ if(/^\d{4}-\d\d-\d\d$/.test(k) && !h[k]) h[k]={b:1,m:0}; }); settings.grace=!!p.g; }
@@ -1771,7 +1914,7 @@
     hist();                                   // make sure the real chain is set up before copying
     guest={user, settings};
     user={over:JSON.parse(JSON.stringify(p.o||{})), custom:(p.c||[]).map(c=>Object.assign({tag:"custom",custom:true,freq:1},c))};
-    settings=Object.assign({}, guest.settings, {len:+p.s.len||45,int:+p.s.int||45,easy:!!p.s.easy,program:p.s.program||(p.s.easy?"easy":"regular"),cad:p.s.cad||"2-1-3",sets:+p.s.sets||6,sgRounds:+p.s.sgRounds||10,ssRounds:+p.s.ssRounds||10,ssMove:p.s.ssMove||"gsq",ssSwings:p.s.ssSwings||"lib",ladTop:+p.s.ladTop||3,ladN:+p.s.ladN||3,ladMulti:!!p.s.ladMulti,snReps:+p.s.snReps||5,snSets:+p.s.snSets||20,tabRounds:+p.s.tabRounds||8,ubRounds:+p.s.ubRounds||5,hbTop:+p.s.hbTop||5,hbSwings:+p.s.hbSwings||15,hbPace:p.s.hbPace||"relaxed",cdbRounds:+p.s.cdbRounds||5,cdbMins:+p.s.cdbMins||20,seed:+p.s.seed||1,seedDay:todayKey(),scale:p.s.scale!==false}); fixRounds();
+    settings=Object.assign({}, guest.settings, {len:+p.s.len||45,int:+p.s.int||45,easy:!!p.s.easy,program:p.s.program||(p.s.easy?"easy":"regular"),cad:p.s.cad||"2-1-3",sets:+p.s.sets||6,sgRounds:+p.s.sgRounds||10,ssRounds:+p.s.ssRounds||10,ssMove:p.s.ssMove||"gsq",ssSwings:p.s.ssSwings||"lib",ladTop:+p.s.ladTop||3,ladN:+p.s.ladN||3,ladMulti:!!p.s.ladMulti,snReps:+p.s.snReps||5,snSets:+p.s.snSets||20,tabRounds:+p.s.tabRounds||8,ubRounds:+p.s.ubRounds||5,hbTop:+p.s.hbTop||5,hbSwings:+p.s.hbSwings||15,hbPace:p.s.hbPace||"relaxed",cdbRounds:+p.s.cdbRounds||5,cdbMins:+p.s.cdbMins||20,fbcRounds:+p.s.fbcRounds||6,fbcRest:+p.s.fbcRest||150,seed:+p.s.seed||1,seedDay:todayKey(),scale:p.s.scale!==false}); fixRounds();
     settings.hist=guest.settings.hist;        // finishing still counts toward your own chain
     settings.opts=JSON.parse(JSON.stringify(guest.settings.opts||{}));   // a guest's option changes never touch your own
     $("lenSel").value=String(settings.len); $("intSel").value=String(settings.int); $("scaleChk").checked=settings.scale!==false;
@@ -1798,7 +1941,7 @@
     const p=parseCode(h); if(!p) return;
     const clear=()=>{ try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){ try{ location.hash=""; }catch(_){} } };
     const n=Math.round(p.s.len*60/p.s.int), pg=p.s.program||(p.s.easy?"easy":"regular");
-    const what = pg==="tab" ? `Swings - Tabata workout: ${p.s.tabRounds||8} rounds of 20 seconds on, 10 seconds off` : /^cdb[123]$/.test(pg) ? `Coureur des bois ${pg==="cdb1"?"Day 1 (hinge & pull)":pg==="cdb2"?"Day 2 (single leg & rotation)":"Day 3 (conditioning)"} workout` : pg==="hb" ? `Humane Burpee Ladder: ${p.s.hbSwings||15} swings plus goblet squats and push-ups counting down from ${p.s.hbTop||5} to 1` : pg==="ub" ? `Upper Body Tabata workout: ${p.s.ubRounds||5} rounds of six upper-body moves, 20 seconds on, 10 seconds off` : pg==="sn" ? `Snatch Practice workout: ${p.s.snSets||20} sets of ${p.s.snReps||5} snatches, switching hands` : pg==="lad" ? `Clean & Press Ladders workout: ${p.s.ladN||3} ladders of ${Array.from({length:+p.s.ladTop||3},(_,i)=>i+1).join("-")}` : pg==="ss" ? `Swings + Strength workout: ${p.s.ssRounds||10} rounds of swings and ${p.s.ssMove==="mix"?"a different exercise each round":((SS_MOVES.find(m=>m[0]===p.s.ssMove)||SS_MOVES[1])[1]).toLowerCase()}` : pg==="sg" ? `Swings + Get-ups workout: ${p.s.sgRounds||10} sets of swings and ${p.s.sgRounds||10} get-ups` : pg==="cps" ? `Clean · Press · Squat workout: ${p.s.sets||6} rounds of ${p.s.cad||"2-1-3"}, ${(+p.s.int||60)===60?"every minute":"every "+p.s.int+" seconds"}` : null;
+    const what = pg==="tab" ? `Swings - Tabata workout: ${p.s.tabRounds||8} rounds of 20 seconds on, 10 seconds off` : pg==="fbc" ? `Full Body Complex: ${p.s.fbcRounds||6} rounds of six moves for reps with ${fbcRestTxt(+p.s.fbcRest||150)} rest` : /^cdb[123]$/.test(pg) ? `Coureur des bois ${pg==="cdb1"?"Day 1 (hinge & pull)":pg==="cdb2"?"Day 2 (single leg & rotation)":"Day 3 (conditioning)"} workout` : pg==="hb" ? `Humane Burpee Ladder: ${p.s.hbSwings||15} swings plus goblet squats and push-ups counting down from ${p.s.hbTop||5} to 1` : pg==="ub" ? `Upper Body Tabata workout: ${p.s.ubRounds||5} rounds of six upper-body moves, 20 seconds on, 10 seconds off` : pg==="sn" ? `Snatch Practice workout: ${p.s.snSets||20} sets of ${p.s.snReps||5} snatches, switching hands` : pg==="lad" ? `Clean & Press Ladders workout: ${p.s.ladN||3} ladders of ${Array.from({length:+p.s.ladTop||3},(_,i)=>i+1).join("-")}` : pg==="ss" ? `Swings + Strength workout: ${p.s.ssRounds||10} rounds of swings and ${p.s.ssMove==="mix"?"a different exercise each round":((SS_MOVES.find(m=>m[0]===p.s.ssMove)||SS_MOVES[1])[1]).toLowerCase()}` : pg==="sg" ? `Swings + Get-ups workout: ${p.s.sgRounds||10} sets of swings and ${p.s.sgRounds||10} get-ups` : pg==="cps" ? `Clean · Press · Squat workout: ${p.s.sets||6} rounds of ${p.s.cad||"2-1-3"}, ${(+p.s.int||60)===60?"every minute":"every "+p.s.int+" seconds"}` : null;
     if(p.h){ clear(); return; }               // setup codes (with a chain) are loaded from the share menu, not links
     if(!isReturningUser()){                   // new here: their first workout is the one they were sent
       applyCode(p); clear();
@@ -1834,6 +1977,8 @@
   $("cadSel").onchange=e=>{ settings.cad=e.target.value; storeOpts(); saveSettings(); changed(); renderHead(); };
   $("setsSel").onchange=e=>{ settings.sets=+e.target.value; storeOpts(); saveSettings(); changed(); renderHead(); };
   $("hbTopSel").onchange=e=>{ settings.hbTop=+e.target.value; storeOpts(); saveSettings(); changed(); renderHead(); };
+  $("fbcRoundsSel").onchange=e=>{ settings.fbcRounds=+e.target.value; storeOpts(); saveSettings(); changed(); renderHead(); };
+  $("fbcRestSel").onchange=e=>{ settings.fbcRest=+e.target.value; storeOpts(); saveSettings(); changed(); renderHead(); };
   $("cdbRoundsSel").onchange=e=>{ settings.cdbRounds=+e.target.value; storeOpts(); saveSettings(); changed(); renderHead(); };
   $("cdbMinSel").onchange=e=>{ settings.cdbMins=+e.target.value; storeOpts(); saveSettings(); changed(); renderHead(); };
   $("ssSwSel").onchange=e=>{ settings.ssSwings=e.target.value==="lib"?"lib":+e.target.value; storeOpts(); saveSettings(); changed(); renderHead(); };
