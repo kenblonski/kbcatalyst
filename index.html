@@ -363,8 +363,9 @@
     <button class="small" id="testVoice">Test</button>
   </div>
   <div class="row" id="musicRow" style="align-items:center">
-    <label><input type="checkbox" id="musicChk"> Play my music</label>
-    <button class="small" id="musicAdd">Add songs</button>
+    <label><input type="checkbox" id="musicChk"> Play music</label>
+    <select id="musicSrc" aria-label="Music source"><option value="builtin">Built-in tracks</option><option value="mine">My songs</option></select>
+    <button class="small" id="musicAdd">Add my songs</button>
     <button class="small" id="musicClear" hidden>Clear</button>
     <span class="ok" id="musicInfo"></span>
     <input type="file" id="musicFile" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac" multiple hidden>
@@ -813,12 +814,12 @@
   // and the hand either as arm angles or as an IK target {hx,hy} relative to the shoulder. The figure is grounded automatically.
   const DEMO={
     swing2:{steps:["Hinge: push your hips back, shins nearly vertical, and hike the bell back between your thighs.","Snap your hips forward and squeeze your glutes. The bell floats to chest height; your arms just guide it.","Let it fall, then hinge again as your forearms meet your thighs. Breathe out at the top."],
-      frames:[  // hike → hip snap → float → fall → catch in the hinge (feet stay planted, the hips do the work)
-        {t:58,legs:[[34,-2],[34,-2]],hand:{hx:-40,hy:28},el:"down",bell:"hand",d:230},
-        {t:14,legs:[[6,-2],[6,-2]],hand:{hx:14,hy:47},el:"down",bell:"hand",d:380},
-        {t:-6,legs:[[-6,0],[-6,0]],hand:{hx:49,hy:4},el:"down",bell:"hand",d:260},
-        {t:-2,legs:[[-2,0],[-2,0]],hand:{hx:38,hy:30},el:"down",bell:"hand",d:260},
-        {t:34,legs:[[22,-2],[22,-2]],hand:{hx:4,hy:48},el:"down",bell:"hand",d:300}]},
+      frames:[  // straight arms, like a pendulum: the hips throw the bell, the arms only guide it
+        {t:56,legs:[[34,-2],[34,-2]],arm:-40,bell:"hand",d:220},
+        {t:16,legs:[[8,-2],[8,-2]],arm:14,bell:"hand",d:360},
+        {t:-6,legs:[[-6,0],[-6,0]],arm:88,bell:"hand",d:320},
+        {t:-2,legs:[[-2,0],[-2,0]],arm:50,bell:"hand",d:240},
+        {t:34,legs:[[22,-2],[22,-2]],arm:2,bell:"hand",d:300}]},
     gsq:{steps:["Hold the bell by the horns at your chest, elbows tucked in.","Sit down between your heels, chest up, knees tracking over your toes.","Go as deep as you can with a neutral back, then drive up through your whole foot."],
       frames:[{t:4,legs:[[0,0],[0,0]],hand:{hx:16,hy:12},el:"down",bell:"chest",d:900},{t:28,legs:[[82,-30],[82,-30]],hand:{hx:16,hy:12},el:"down",bell:"chest",d:900}]},
     press:{steps:["Clean the bell to the rack: handle in your palm, bell resting on your forearm, elbow tucked to your ribs.","Squeeze your glutes and fist, brace, and press straight up. Your head moves through as your arm locks out by your ear.","Lower it under control back to the rack. Switch sides."],
@@ -834,11 +835,13 @@
     const R=Math.PI/180, L={torso:52,ua:26,fa:24,th:34,sh:34}, P={};
     const hip=[0,0], sho=[hip[0]+L.torso*Math.sin(f.t*R), hip[1]-L.torso*Math.cos(f.t*R)];
     const legs=f.legs.map(([a,b])=>{ const k=[hip[0]+L.th*Math.sin(a*R), hip[1]+L.th*Math.cos(a*R)]; return [k,[k[0]+L.sh*Math.sin(b*R), k[1]+L.sh*Math.cos(b*R)]]; });
+    if(f.arm!=null){ const a=f.arm*R; f=Object.assign({},f,{hand:{hx:49.4*Math.sin(a), hy:49.4*Math.cos(a)}}); }   // a straight arm at angle "arm" from hanging
     // two-bone IK from the shoulder to the hand target (elbow bends down/back)
     let tx=f.hand.hx, ty=f.hand.hy, d=Math.hypot(tx,ty); const mx=L.ua+L.fa-0.5; if(d>mx){ tx*=mx/d; ty*=mx/d; d=mx; }
     const base=Math.atan2(ty,tx), cosA=(L.ua*L.ua+d*d-L.fa*L.fa)/(2*L.ua*d), A=Math.acos(Math.max(-1,Math.min(1,cosA)));
     const e1=[sho[0]+L.ua*Math.cos(base+A), sho[1]+L.ua*Math.sin(base+A)], e2=[sho[0]+L.ua*Math.cos(base-A), sho[1]+L.ua*Math.sin(base-A)];
-    const elb = f.el==="down" ? (e1[1]>=e2[1]?e1:e2) : f.el==="up" ? (e1[1]<e2[1]?e1:e2) : e1, hand=[sho[0]+tx, sho[1]+ty];
+    let elb = f.el==="down" ? (e1[1]>=e2[1]?e1:e2) : f.el==="up" ? (e1[1]<e2[1]?e1:e2) : e1, hand=[sho[0]+tx, sho[1]+ty];
+    if(f.arm!=null){ const a=f.arm*R, dx2=Math.sin(a), dy2=Math.cos(a); elb=[sho[0]+L.ua*dx2, sho[1]+L.ua*dy2]; hand=[sho[0]+(L.ua+L.fa)*dx2, sho[1]+(L.ua+L.fa)*dy2]; }   // locked-straight arm
     const head=[sho[0]+12*Math.sin(f.t*R), sho[1]-12*Math.cos(f.t*R)];
     const low=Math.max(...legs.map(l=>l[1][1])); const dy=184-low;      // ground the feet
     const dx=100-legs[0][1][0];                                         // and keep the front foot planted
@@ -849,6 +852,7 @@
     if(a.ph!=null){ // front view (halo): the bell circles the head; upside down in front, hanging right side up behind the neck
       const dph=((b.ph-a.ph+360)%360)||360, ph=(a.ph+dph*e)*Math.PI/180, c=Math.cos(ph);
       return {bx:22*Math.sin(ph), by: c>0 ? -8+18*c : -8-6*c, back: c< -0.25 }; }
+    if(a.arm!=null) return {el:a.el, t:L(a.t,b.t), legs:a.legs.map((g,i)=>[L(g[0],b.legs[i][0]),L(g[1],b.legs[i][1])]), arm:L(a.arm,b.arm), bell:a.bell};
     return {el:a.el, t:L(a.t,b.t), legs:a.legs.map((g,i)=>[L(g[0],b.legs[i][0]),L(g[1],b.legs[i][1])]), hand:{hx:L(a.hand.hx,b.hand.hx),hy:L(a.hand.hy,b.hand.hy)}, bell:a.bell}; }
   function demoDrawFront(svg,f){
     const ln=(a,b)=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"/>`;
@@ -1440,11 +1444,16 @@
   }
   // ---------- My music: songs picked from the phone, kept on this device only (IndexedDB), shuffled each workout ----------
   const MUSIC_VOL=0.7, MUSIC_DUCK=0.2;
-  let musicEl=null, musicTracks=[], musicOrder=[], musicPos=0, musicUrl=null, musicOn=false;
+  // Built-in tracks: Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (credited in About)
+  const MUSIC_BUILTIN=[["Brain Dance","brain-dance"],["Deep and Dirty","deep-and-dirty"],["Getting it Done","getting-it-done"],["Laserpack","laserpack"],["Raving Energy (faster)","raving-energy-faster"],["Realizer","realizer"]]
+    .map(([name,f])=>({name, url:"music/"+f+".mp3"}));
+  let musicEl=null, musicTracks=[], musicOwn=[], musicOrder=[], musicPos=0, musicUrl=null, musicOn=false;
+  function musicPick(){ const mine=settings.musicSrc==="mine" && musicOwn.length; const next=mine?musicOwn:MUSIC_BUILTIN; if(next!==musicTracks){ musicTracks=next; musicOrder=[]; } }
   function mdb(){ return new Promise((res,rej)=>{ try{ const r=indexedDB.open("kbc_music",1);
     r.onupgradeneeded=()=>r.result.createObjectStore("tracks",{keyPath:"id",autoIncrement:true});
     r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }catch(e){ rej(e); } }); }
-  async function musicLoad(){ try{ const db=await mdb(); musicTracks=await new Promise((res,rej)=>{ const q=db.transaction("tracks").objectStore("tracks").getAll(); q.onsuccess=()=>res(q.result||[]); q.onerror=()=>rej(q.error); }); }catch(e){ musicTracks=[]; } musicRender(); }
+  async function musicLoad(){ try{ const db=await mdb(); musicOwn=await new Promise((res,rej)=>{ const q=db.transaction("tracks").objectStore("tracks").getAll(); q.onsuccess=()=>res(q.result||[]); q.onerror=()=>rej(q.error); }); }catch(e){ musicOwn=[]; }
+    if(!settings.musicSrc) settings.musicSrc = musicOwn.length ? "mine" : "builtin"; musicPick(); musicRender(); }
   async function musicAdd(files){
     const all=[...files], ok=/\.(mp3|m4a|aac|mp4|wav|ogg|oga|opus|flac|webm)$/i;
     const list=all.filter(f=>ok.test(f.name)||/^audio\/(?!x-ms-wma)/.test(f.type||"")), wrong=all.filter(f=>!list.includes(f));
@@ -1457,27 +1466,29 @@
           tx.objectStore("tracks").add({name:f.name.replace(/\.[^.]+$/,""), blob:f}); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); tx.onabort=()=>rej(tx.error); });
         saved++; }
       catch(e){ failed.push(f.name); if(e&&e.name==="QuotaExceededError") break; } }
-    if(saved){ settings.music=true; saveSettings(); track("music-add",{n:saved}); }
+    if(saved){ settings.music=true; settings.musicSrc="mine"; saveSettings(); musicStop(); track("music-add",{n:saved}); }
     await musicLoad();
     const notes=[];
     if(wrong.length) notes.push(`${wrong.length} skipped (not a supported format${wrong.some(f=>/\.wma$/i.test(f.name))?"; .wma files need converting to MP3":""})`);
     if(failed.length) notes.push(`${failed.length} couldn't be saved${failed.length<list.length-saved+1?"":""}, the phone may be low on space`);
     if(notes.length) info.textContent=`Added ${saved}. `+notes.join(". ")+".";
   }
-  async function musicClear(){ musicStop(); try{ const db=await mdb(); await new Promise(res=>{ const tx=db.transaction("tracks","readwrite"); tx.objectStore("tracks").clear(); tx.oncomplete=res; tx.onerror=res; }); }catch(e){} musicTracks=[]; musicRender(); }
-  function musicRender(){ const n=musicTracks.length;
-    $("musicChk").checked=!!settings.music && n>0; $("musicChk").disabled=!n;
-    $("musicInfo").textContent = n ? `${n} song${n>1?"s":""} on this device, shuffled each workout` : "Pick songs from your phone; they stay on this device";
-    $("musicClear").hidden=!n; $("musicAdd").textContent = n ? "Add more" : "Add songs"; }
+  async function musicClear(){ musicStop(); try{ const db=await mdb(); await new Promise(res=>{ const tx=db.transaction("tracks","readwrite"); tx.objectStore("tracks").clear(); tx.oncomplete=res; tx.onerror=res; }); }catch(e){} musicOwn=[]; settings.musicSrc="builtin"; saveSettings(); musicPick(); musicRender(); }
+  function musicRender(){ const n=musicOwn.length, mine=settings.musicSrc==="mine" && n;
+    $("musicChk").checked=!!settings.music;
+    const src=$("musicSrc"); src.options[1].disabled=!n; src.options[1].textContent = n ? `My songs (${n})` : "My songs"; src.value = mine ? "mine" : "builtin";
+    $("musicInfo").textContent = mine ? `${n} song${n>1?"s":""} on this device, shuffled each workout`
+      : `${MUSIC_BUILTIN.length} upbeat tracks by Kevin MacLeod, shuffled. Or add your own songs from this device; they stay on it.`;
+    $("musicClear").hidden=!n; $("musicAdd").textContent = n ? "Add more" : "Add my songs"; }
   function musicShow(){ const on=musicOn && musicTracks.length; $("musicBar").hidden=!on; if(on){ const t=musicTracks[musicOrder[musicPos]]; $("musicNow").textContent=t?t.name:""; } }
   function musicPlayAt(i){ if(!musicTracks.length) return; musicPos=((i%musicOrder.length)+musicOrder.length)%musicOrder.length;
     const t=musicTracks[musicOrder[musicPos]]; if(!t) return;
     if(!musicEl){ musicEl=new Audio(); musicEl.setAttribute("playsinline",""); musicEl.addEventListener("ended",()=>{ if(musicOn) musicPlayAt(musicPos+1); }); musicEl.addEventListener("error",()=>{ if(musicOn) setTimeout(()=>musicPlayAt(musicPos+1),300); }); }
     try{ if(musicUrl) URL.revokeObjectURL(musicUrl); }catch(e){}
-    musicUrl=URL.createObjectURL(t.blob); musicEl.src=musicUrl; musicEl.volume=MUSIC_VOL;
+    musicUrl = t.blob ? URL.createObjectURL(t.blob) : null; musicEl.src = musicUrl || t.url; musicEl.volume=MUSIC_VOL;
     const pr=musicEl.play(); if(pr&&pr.catch) pr.catch(()=>{}); musicShow(); }
   function musicStart(){                       // called inside the Start / Resume tap
-    if(!settings.music || !musicTracks.length) return;
+    musicPick(); if(!settings.music || !musicTracks.length) return;
     if(musicOn && musicEl && !musicEl.paused) return;
     if(musicEl && musicEl.src && musicOrder.length===musicTracks.length && musicEl.currentTime>0){ musicOn=true; musicEl.volume=MUSIC_VOL; const pr=musicEl.play(); if(pr&&pr.catch) pr.catch(()=>{}); musicShow(); return; }
     musicOrder=musicTracks.map((_,i)=>i); for(let i=musicOrder.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [musicOrder[i],musicOrder[j]]=[musicOrder[j],musicOrder[i]]; }
@@ -1631,7 +1642,7 @@
 
   // ---------- About & feedback ----------
   const GUIDE_URL = "https://kettlebellsworkouts.com/beginners-guide-to-kettlebell-training/";
-  const APP_VERSION = "1.9.36";
+  const APP_VERSION = "1.9.38";
   try{ $("verTag").textContent="v"+APP_VERSION; }catch(e){}
   const FEEDBACK = "hello@kbcatalyst.ca";
   // Fill in device details so people don't have to know them; nothing is sent unless they choose to send the email
@@ -1663,6 +1674,9 @@
       P("There is no app to install, although the site does save your preferences on your device and records your workout frequency. Site settings are device specific."),
       P("Feel free to experiment and make it yours: use the exercise library to emphasize exercises you enjoy, or banish exercises you don't. Add your own exercises. Over time, modify the preferred number of reps for each exercise. Even share your workouts on social media or directly with friends by email. Your exercise preferences and workout streak are saved on your device."),
       P("Links for learning the moves, feedback and support are under the speech bubble."),
+      el("p",{className:"ok"},"Built-in music: Brain Dance, Deep and Dirty, Getting it Done, Laserpack (ft. DarkNES), Raving Energy (faster) and Realizer by Kevin MacLeod (",
+        el("a",{href:"https://incompetech.com",target:"_blank",rel:"noopener",textContent:"incompetech.com",style:"color:var(--accent2)"}),"), licensed under Creative Commons: By Attribution 4.0 (",
+        el("a",{href:"https://creativecommons.org/licenses/by/4.0/",target:"_blank",rel:"noopener",textContent:"creativecommons.org/licenses/by/4.0",style:"color:var(--accent2)"}),")."),
       el("p",{className:"ok",textContent:"Version "+APP_VERSION})
     );
     if(firstRun){
@@ -2010,6 +2024,7 @@
   $("musicAdd").onclick=()=>$("musicFile").click();
   $("musicFile").onchange=e=>{ musicAdd(e.target.files); e.target.value=""; };
   $("musicClear").onclick=()=>{ if(confirm("Remove all songs from this device?")) musicClear(); };
+  $("musicSrc").onchange=e=>{ settings.musicSrc=e.target.value; saveSettings(); const was=musicOn; musicStop(); musicPick(); musicRender(); if(was||(settings.music&&(running||prerolling))) musicStart(); };
   $("musicChk").onchange=e=>{ settings.music=e.target.checked; saveSettings(); if(!settings.music) musicPause(); else if(running||prerolling) musicStart(); };
   $("musicSkip").onclick=()=>{ if(musicOn) musicPlayAt(musicPos+1); };
   musicLoad();
