@@ -61,14 +61,15 @@
   const total = () => plan.weeks.length * (plan.sessionsPerWeek || 2);
   const spw = () => plan.sessionsPerWeek || 2;
   const weekOf = i => Math.min(plan.weeks.length - 1, Math.floor(i / spw()));
-  const stepKg = () => +st.stepKg || plan.weightStepKg || 1;
+  const stepKg = () => st.stepKg != null && st.stepKg !== "" ? +st.stepKg : (plan.weightStepKg || 1);
+  const oneBell = () => stepKg() === 0;
   const exLabel = e => e.name + " · " + e.reps + (e.perArm ? " per arm" : "");
 
   // The full session for a session index: what the coach wrote, with the link's round override and the
   // "same bell, more work" version for weeks where the person can't go heavier.
   function cfg(i){
     const w = plan.weeks[weekOf(i)], lvl = +w.weightStep || 0;
-    const noW = lvl > 0 && st.weightOk && st.weightOk[lvl] === false && w.ifNoWeight;
+    const noW = lvl > 0 && w.ifNoWeight && (oneBell() || (st.weightOk && st.weightOk[lvl] === false));
     const alt = noW ? w.ifNoWeight : {};
     const r0 = +(st.overrides && st.overrides.rounds) || +w.rounds || 6;
     const even = r => Math.max(2, Math.min(20, Math.round(r / 2) * 2));   // the app runs Swings + Strength in even rounds
@@ -114,7 +115,7 @@
     const kgs = [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32];
     const wSel = h("select", {}, kgs.map(k => h("option", { value: k, textContent: k + " kg" })));
     wSel.value = "12";
-    const sSel = h("select", {}, [1, 2, 4].map(k => h("option", { value: k, textContent: k + " kg" })));
+    const sSel = h("select", {}, [0, 1, 2, 4].map(k => h("option", { value: k, textContent: k ? k + " kg" : "0 kg (I have one bell)" })));
     sSel.value = String(plan.weightStepKg || 1);
     const w1 = cfg0();
     const card = h("div", { className: "pcard" }, [
@@ -124,7 +125,7 @@
       h("label", { textContent: "Starting weight: the heaviest bell you can press cleanly 5 times per arm" }), wSel,
       h("div", { className: "pmuted", textContent: "Not sure? Go lighter. You can repeat any session." }),
       h("label", { textContent: "Step up when the plan says to" }), sSel,
-      h("div", { className: "pmuted", textContent: "Most gyms and home sets go up 2 or 4 kg at a time." }),
+      h("div", { className: "pmuted", textContent: "Most gyms and home sets go up 2 or 4 kg at a time. Only one bell? Pick 0 and the plan adds rounds instead of weight." }),
       h("div", { className: "btnrow", style: "margin-top:12px" }, [
         btn("Start plan", "primary", () => {
           const ov = {}; const r = +params.get("rounds"); if(r >= 2 && r <= 20) ov.rounds = r;
@@ -185,7 +186,7 @@
       return show(h("div", { className: "pcard" }, kids));
     }
     // New, heavier bell this week: ask if they can go up; if not, the week adds work instead
-    if(c.level > 0 && !(st.weightOk && c.level in st.weightOk)){
+    if(c.level > 0 && !oneBell() && !(st.weightOk && c.level in st.weightOk)){
       const heavier = +st.startKg + c.level * stepKg(), now_ = +st.startKg + okBelow(c.level) * stepKg();
       kids.push(h("div", { className: "pask" }, [
         h("div", { innerHTML: `<b>This week calls for a heavier bell: ${heavier} kg.</b> Can you go up from ${now_} kg?` }),
@@ -299,7 +300,7 @@
 
   // ---------- end of plan ----------
   function summaryText(){
-    const lines = [`Kettlebell Catalyst · ${plan.name}`, `Starting bell: ${st.startKg} kg · Finishing bell: ${finishKg()} kg`, ""];
+    const lines = [`Kettlebell Catalyst · ${plan.name}`, oneBell() ? `One bell: ${st.startKg} kg (more rounds instead of more weight)` : `Starting bell: ${st.startKg} kg · Finishing bell: ${finishKg()} kg`, ""];
     st.sessions.forEach((s, n) => { const c = cfg(s.index);
       lines.push(`${n + 1}. ${niceDate(s.date)} · Week ${c.week}, session ${c.inWeek}${s.repeat ? " (repeat)" : ""} · ${s.completedAllRounds ? "all rounds ✓" : "didn't finish all rounds"}${s.effort ? " · effort " + s.effort + "/10" : ""}${s.pain ? " · pain: " + s.pain : ""}`); });
     lines.push("", "kbcatalyst.ca");
@@ -309,10 +310,10 @@
   function summary(){
     if(K.guestTag() && !K.busy()) K.endGuest(false);
     const msg = h("div", { className: "pmuted" });
-    const nextKg = Math.max(finishKg(), 0) + (finishKg() === +st.startKg ? stepKg() : 0);
+    const nextKg = finishKg() + (finishKg() === +st.startKg ? stepKg() : 0);
     show(h("div", { className: "pcard" }, [
       h("h2", { textContent: `${plan.name}: done 💪` }),
-      h("div", { className: "psub", textContent: `${st.sessions.length} sessions · ${st.startKg} kg → ${finishKg()} kg` }),
+      h("div", { className: "psub", textContent: `${st.sessions.length} sessions · ` + (oneBell() ? `one ${st.startKg} kg bell` : `${st.startKg} kg → ${finishKg()} kg`) }),
       h("ol", { className: "plog" }, st.sessions.map(s => { const c = cfg(s.index);
         return h("li", { textContent: `${niceDate(s.date)} · W${c.week} S${c.inWeek}${s.repeat ? " (repeat)" : ""} · ${s.completedAllRounds ? "all rounds ✓" : "not all rounds"}${s.effort ? " · " + s.effort + "/10" : ""}${s.pain ? " · " + s.pain : ""}` }); })),
       h("div", { className: "btnrow" }, [
