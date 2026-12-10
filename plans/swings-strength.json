@@ -1,0 +1,44 @@
+{
+  "id": "swings-strength",
+  "name": "Swings + Strength",
+  "sessionsPerWeek": 2,
+  "weightStepKg": 1,
+  "weeks": [
+    { "week": 1, "intervalSec": 45, "rounds": 6, "weightStep": 0,
+      "exercises": [
+        { "name": "Two-hand swing", "id": "swing2", "reps": 15 },
+        { "name": "One-arm clean & press", "id": "cpress", "reps": 3, "perArm": true }
+      ],
+      "note": "Learn the rhythm. Smooth reps over fast reps." },
+    { "week": 2, "intervalSec": 60, "rounds": 6, "weightStep": 0,
+      "exercises": [
+        { "name": "Two-hand swing", "id": "swing2", "reps": 15 },
+        { "name": "One-arm clean & press", "id": "cpress", "reps": 4, "perArm": true }
+      ],
+      "note": "Press reps up. Longer intervals give you room for them." },
+    { "week": 3, "intervalSec": 60, "rounds": 6, "weightStep": 1,
+      "exercises": [
+        { "name": "Two-hand swing", "id": "swing2", "reps": 15 },
+        { "name": "One-arm clean & press", "id": "cpress", "reps": 3, "perArm": true }
+      ],
+      "note": "Heavier bell. Press reps drop back to 3.",
+      "ifNoWeight": { "addRounds": 2,
+        "exercises": [
+          { "name": "Two-hand swing", "id": "swing2", "reps": 15 },
+          { "name": "One-arm clean & press", "id": "cpress", "reps": 4, "perArm": true }
+        ],
+        "note": "Same bell, more work: two extra rounds, and the press stays at 4 per arm." } },
+    { "week": 4, "intervalSec": 60, "rounds": 6, "weightStep": 1,
+      "exercises": [
+        { "name": "Two-hand swing", "id": "swing2", "reps": 20 },
+        { "name": "One-arm clean & press", "id": "cpress", "reps": 4, "perArm": true }
+      ],
+      "note": "Same heavier bell, more reps. Finish strong.",
+      "ifNoWeight": { "addRounds": 2,
+        "exercises": [
+          { "name": "Two-hand swing", "id": "swing2", "reps": 20 },
+          { "name": "One-arm clean & press", "id": "cpress", "reps": 4, "perArm": true }
+        ],
+        "note": "Same bell, more work: two extra rounds and 20 swings a set. Finish strong." } }
+  ]
+}
