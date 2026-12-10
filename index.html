@@ -87,6 +87,7 @@
   body.running .quote{margin-bottom:56px}
   /* While a workout runs: the side icons step aside and the timer card takes the full width with bigger text */
   body.running .icons.rail{display:none}
+  body.running #planSlot{display:none}
   body.running .slot{font-size:30px}
   body.running .ex{font-size:clamp(32px,9vw,52px)}
   body.running .cue{font-size:17px}
@@ -113,7 +114,10 @@
   .bar.drag>i{transition:none}
   .next{margin-top:8px;font-size:15px;color:var(--muted)}
   .next b{color:var(--text)}
-  .next .dose{color:var(--accent2);font-weight:600}
+  .next .dose{color:var(--accent2);font-weight:800;font-size:1.3em;white-space:nowrap}
+  .exdose{color:var(--accent2);font-weight:800;font-size:clamp(24px,6.5vw,34px);line-height:1.1;margin:0 0 4px}
+  .exdose[hidden]{display:none}
+  body.running .exdose{font-size:clamp(30px,8.5vw,46px)}
   .controls{display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px;margin:8px 0 10px}
   .controls button{padding:10px 6px;white-space:nowrap}
   button{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 10px;font-size:16px;cursor:pointer}
@@ -196,12 +200,14 @@
     <div class="ver" id="verTag" title="App version"></div>
   </header>
 
-  <div class="warnbox" style="margin:0 0 10px" id="guestBar" hidden>Guest workout from a shared link. Your own setup is untouched. <button class="small" id="guestExit">Back to my workout</button></div>
+  <div id="planSlot" hidden></div>
+  <div class="warnbox" style="margin:0 0 10px" id="guestBar" hidden><span id="guestTxt">Guest workout from a shared link. Your own setup is untouched.</span> <button class="small" id="guestExit">Back to my workout</button></div>
   <div class="stage">
   <div class="stagemain">
   <div class="card now" id="nowCard">
     <div class="slot" id="slotLbl">Ready</div>
     <div class="ex" id="exName">Press Start</div>
+    <div class="exdose" id="exDose" hidden></div>
     <div class="cue" id="exCue"></div>
     <div class="clock" id="clock">0:45</div>
     <div class="bar"><i id="bar"></i></div>
@@ -319,8 +325,11 @@
     <label id="snSetsWrap" hidden>Sets
       <select id="snSetsSel"><option value="10">10</option><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20" selected>20</option><option value="22">22</option><option value="24">24</option><option value="26">26</option><option value="28">28</option><option value="30">30</option><option value="32">32</option><option value="34">34</option><option value="36">36</option><option value="38">38</option><option value="40">40</option></select>
     </label>
+    <label id="ladBotWrap" hidden>Bottom rung
+      <select id="ladBotSel"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option></select>
+    </label>
     <label id="ladTopWrap" hidden>Top rung
-      <select id="ladTopSel"><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option></select>
+      <select id="ladTopSel"><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select>
     </label>
     <label id="ladNWrap" hidden>Ladders
       <select id="ladNSel"><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option></select>
@@ -493,14 +502,15 @@
   const streakRange=n=> n<=1 ? "1" : n<7 ? "2-6" : n<30 ? "7-29" : n<100 ? "30-99" : "100+";
   let settings = store.get("kb45_set_v2",{len:45,int:45,easy:false,voice:true,beep:true,seed:1});
   if(!settings.program) settings.program = settings.easy ? "easy" : "regular";
-  if(!settings.cad) settings.cad="2-1-3"; if(!settings.sets) settings.sets=6; if(!settings.sgRounds) settings.sgRounds=10; if(!settings.ssRounds) settings.ssRounds=10; if(!settings.ssMove) settings.ssMove="gsq"; if(!settings.tabRounds) settings.tabRounds=8; if(!settings.ubRounds) settings.ubRounds=5; if(!settings.hbTop) settings.hbTop=5; if(!settings.hbSwings) settings.hbSwings=15; if(!settings.hbPace) settings.hbPace="relaxed"; if(!settings.cdbRounds) settings.cdbRounds=5; if(!settings.fbcRounds) settings.fbcRounds=6; if(!settings.fbcRest) settings.fbcRest=150; if(!settings.ssSwings) settings.ssSwings="lib"; if(!settings.cdbMins) settings.cdbMins=20; if(!settings.snReps) settings.snReps=5; if(!settings.snSets) settings.snSets=20; if(!settings.ladTop) settings.ladTop=3; if(!settings.ladN) settings.ladN=3;
+  if(!settings.cad) settings.cad="2-1-3"; if(!settings.sets) settings.sets=6; if(!settings.sgRounds) settings.sgRounds=10; if(!settings.ssRounds) settings.ssRounds=10; if(!settings.ssMove) settings.ssMove="gsq"; if(!settings.tabRounds) settings.tabRounds=8; if(!settings.ubRounds) settings.ubRounds=5; if(!settings.hbTop) settings.hbTop=5; if(!settings.hbSwings) settings.hbSwings=15; if(!settings.hbPace) settings.hbPace="relaxed"; if(!settings.cdbRounds) settings.cdbRounds=5; if(!settings.fbcRounds) settings.fbcRounds=6; if(!settings.fbcRest) settings.fbcRest=150; if(!settings.ssSwings) settings.ssSwings="lib"; if(!settings.cdbMins) settings.cdbMins=20; if(!settings.snReps) settings.snReps=5; if(!settings.snSets) settings.snSets=20; if(!settings.ladTop) settings.ladTop=3; if(!settings.ladBot) settings.ladBot=1; if(!settings.ladN) settings.ladN=3;
   // Each workout keeps its own options
   if(!settings.opts) settings.opts={ regular:{len:settings.len||45,int:settings.int||45}, easy:{len:settings.len||45,int:settings.int||45},
                                      sg:{int:45,rounds:10}, cps:{cad:settings.cad,sets:settings.sets} };
   function cpsNote(){ const [c,p,q]=(settings.cad||"2-1-3").split("-").map(Number), pl=(n,w,ws)=>n+" "+(n===1?w:ws);
     const every=(settings.int||60)===60 ? "every minute on the minute" : `every ${settings.int}s`;
     return `Warm-up, then ${every}: ${pl(c,"clean","cleans")}, ${pl(p,"press","presses")} and ${pl(q,"racked squat","racked squats")} on one side, then switch.`; }
-  const ladRungs=()=>Array.from({length:settings.ladTop||3},(_,i)=>i+1).join("-");
+  const ladLo=()=>Math.min(3,Math.max(1,+settings.ladBot||1)), ladHi=()=>Math.min(6,Math.max(3,+settings.ladTop||3));
+  const ladRungs=()=>Array.from({length:ladHi()-ladLo()+1},(_,i)=>i+ladLo()).join("-");
   function tabNote(){ const r=settings.tabRounds||8, m=r*30/60;
     return `Warm-up (five moves, 45 seconds each), then ${m} minute${m>1?"s":""} of Tabata: ${r} rounds of 20 seconds of all-out swings, 10 seconds of rest. The voice says "Rest" when it's time to stop.`; }
   // Upper Body Tabata: six moves in a circuit, 20 s on / 10 s off, for N rounds
@@ -540,7 +550,7 @@
     const ev=(v,lo,hi,d)=>{ v=Math.round((+v||d)/2)*2; return Math.min(hi,Math.max(lo,v)); };
     settings.sets=ev(settings.sets,2,60,6); settings.sgRounds=ev(settings.sgRounds,2,12,10); settings.ssRounds=ev(settings.ssRounds,2,20,10); settings.snSets=ev(settings.snSets,10,40,20); settings.ubRounds=Math.min(10,Math.max(1,Math.round(+settings.ubRounds||5))); settings.hbTop=Math.min(10,Math.max(3,Math.round(+settings.hbTop||5))); settings.cdbRounds=Math.min(6,Math.max(3,Math.round(+settings.cdbRounds||5))); settings.fbcRounds=Math.min(8,Math.max(3,Math.round(+settings.fbcRounds||6))); if(![60,90,120,150,180].includes(+settings.fbcRest)) settings.fbcRest=150; if(![10,12,14,16,18,20,24,30].includes(+settings.cdbMins)) settings.cdbMins=20; if(![10,15,20].includes(+settings.hbSwings)) settings.hbSwings=15; if(!HB_PACE[settings.hbPace]) settings.hbPace="relaxed"; }
   function storeOpts(){ const p=settings.program||"regular";
-    settings.opts[p] = p==="cps" ? {cad:settings.cad,sets:settings.sets,int:settings.int} : p==="sg" ? {int:settings.int,rounds:settings.sgRounds} : p==="ss" ? {int:settings.int,rounds:settings.ssRounds,move:settings.ssMove,swings:settings.ssSwings} : p==="lad" ? {int:settings.int,top:settings.ladTop,n:settings.ladN,multi:!!settings.ladMulti} : p==="sn" ? {int:settings.int,reps:settings.snReps,sets:settings.snSets} : p==="tab" ? {int:settings.int,rounds:settings.tabRounds} : p==="ub" ? {int:settings.int,rounds:settings.ubRounds} : p==="hb" ? {int:settings.int,top:settings.hbTop,swings:settings.hbSwings,pace:settings.hbPace} : p==="fbc" ? {int:settings.int,rounds:settings.fbcRounds,rest:settings.fbcRest} : p==="cdb1"||p==="cdb2" ? {int:settings.int,rounds:settings.cdbRounds} : p==="cdb3" ? {int:60,mins:settings.cdbMins} : {len:settings.len,int:settings.int}; }
+    settings.opts[p] = p==="cps" ? {cad:settings.cad,sets:settings.sets,int:settings.int} : p==="sg" ? {int:settings.int,rounds:settings.sgRounds} : p==="ss" ? {int:settings.int,rounds:settings.ssRounds,move:settings.ssMove,swings:settings.ssSwings} : p==="lad" ? {int:settings.int,top:settings.ladTop,bot:settings.ladBot,n:settings.ladN,multi:!!settings.ladMulti} : p==="sn" ? {int:settings.int,reps:settings.snReps,sets:settings.snSets} : p==="tab" ? {int:settings.int,rounds:settings.tabRounds} : p==="ub" ? {int:settings.int,rounds:settings.ubRounds} : p==="hb" ? {int:settings.int,top:settings.hbTop,swings:settings.hbSwings,pace:settings.hbPace} : p==="fbc" ? {int:settings.int,rounds:settings.fbcRounds,rest:settings.fbcRest} : p==="cdb1"||p==="cdb2" ? {int:settings.int,rounds:settings.cdbRounds} : p==="cdb3" ? {int:60,mins:settings.cdbMins} : {len:settings.len,int:settings.int}; }
   function loadOpts(p){ const o=settings.opts[p]||{};
     if(p==="cps"){ settings.cad=o.cad||"2-1-3"; settings.sets=o.sets||6; settings.int=o.int||60; }
     else if(p==="sg"){ settings.int=o.int||45; settings.sgRounds=o.rounds||10; }
@@ -552,7 +562,7 @@
     else if(p==="cdb3"){ settings.int=60; settings.cdbMins=o.mins||20; }
     else if(p==="hb"){ settings.int=o.int||45; settings.hbTop=o.top||5; settings.hbSwings=o.swings||15; settings.hbPace=o.pace||"relaxed"; }
     else if(p==="sn"){ settings.int=o.int||30; settings.snReps=o.reps||5; settings.snSets=o.sets||20; }
-    else if(p==="lad"){ settings.int=o.int||45; settings.ladTop=o.top||3; settings.ladN=o.n||3; settings.ladMulti=!!o.multi; }
+    else if(p==="lad"){ settings.int=o.int||45; settings.ladTop=o.top||3; settings.ladBot=o.bot||1; settings.ladN=o.n||3; settings.ladMulti=!!o.multi; }
     else if(p==="ss"){ settings.int=o.int||45; settings.ssRounds=o.rounds||10; settings.ssMove=o.move||"gsq"; settings.ssSwings=o.swings||"lib"; }
     else { settings.len=o.len||45; settings.int=o.int||45; }
     fixRounds(); }
@@ -625,8 +635,14 @@
   function ssMove(lib){
     const id=settings.ssMove||"gsq", byId=k=>lib.find(x=>x.id===k);
     if(id==="mix") return {name:"Mixed exercises", cue:"", tag:"mix", id:"mix", sided:false, mix:true};
-    if(id==="cpress"){ const p=byId("press"); return {name:"Clean & Press", cue:"Clean to the rack, then press · "+(p&&p.dose?fmtDose(p.dose):"5 reps"), tag:"press", id:"cpress", sided:true}; }
-    const x=byId(id)||byId("gsq"); return {name:x.name, cue:x.cue, tag:x.tag, id:x.id, sided:x.sided}; }
+    let m;
+    if(id==="cpress"){ const p=byId("press"); m={name:"Clean & Press", cue:"Clean to the rack, then press · "+(p&&p.dose?fmtDose(p.dose):"5 reps"), tag:"press", id:"cpress", sided:true}; }
+    else { const x=byId(id)||byId("gsq"); m={name:x.name, cue:x.cue, tag:x.tag, id:x.id, sided:x.sided}; }
+    // Optional fixed reps (ssMoveReps) and both sides inside one interval (ssBothSides)
+    const r=+settings.ssMoveReps, both=!!(settings.ssBothSides && m.sided);
+    if(r>0) m.cue=m.cue.split(" · ")[0]+" · "+r+(m.sided?(both?" each side, both sides":" reps"):" reps");
+    if(both){ m.sided=false; m.both=true; m.name+=" — both sides"; }
+    return m; }
   function progLabel(){ const p=PROG();
     if(p==="sg") return "Swings + Get-ups · "+(settings.sgRounds||10)+" + "+(settings.sgRounds||10);
     if(p==="tab") return "Swings - Tabata · "+Math.round((settings.tabRounds||8)/2)+" min";
@@ -720,9 +736,9 @@
       return {plan:w.concat(main), empty:false, slots:w.length+main.length};
     }
     if(prog==="lad"){
-      const w=warmPart(lib), main=[], T=settings.ladTop||3, N=settings.ladN||3;
+      const w=warmPart(lib), main=[], T=ladHi(), B=ladLo(), N=settings.ladN||3;
       const how = settings.ladMulti ? "Clean before each press" : "Clean once, then press";
-      for(let l=1;l<=N;l++) for(let r=1;r<=T;r++) for(const side of ["Left","Right"])
+      for(let l=1;l<=N;l++) for(let r=B;r<=T;r++) for(const side of ["Left","Right"])
         main.push([`Clean & Press — ${side} (ladder ${l} of ${N})`, `${how} · ${r} rep${r>1?"s":""}`, "ladder", "cpress"]);
       return {plan:w.concat(main), empty:false, slots:w.length+main.length};
     }
@@ -805,7 +821,11 @@
   function dose(e){ const c=(e&&e[1])||""; const i=c.lastIndexOf("·"); if(i>=0) return c.slice(i+1).trim(); return (c.length<=24 && /\d/.test(c)) ? c.trim() : ""; }
   function sayDose(e){ return dose(e).replace(/(\d)\s*[–-]\s*(\d)/g,"$1 to $2").replace(/(\d)\s*s\b/g,"$1 seconds").replace(/×/g," times "); }
   function announce(e){ if(e && e.say!=null) return (speak(e[0])+(e.say?", "+e.say:"")); const d=sayDose(e); return (speak(e[0]) + (d? ", "+d : "")).replace(/\breps\b/gi,"repetitions").replace(/\brep\b/gi,"repetition"); }
-  function nextHTML(label,e){ $("nextLbl").innerHTML=label+` <b></b><span class="dose"></span>`; $("nextLbl").querySelector("b").textContent=e[0]; const d=dose(e); $("nextLbl").querySelector(".dose").textContent = d ? " · "+d : ""; }
+  function nextHTML(label,e){ $("nextLbl").innerHTML=label+` <b></b> <span class="dose"></span>`; $("nextLbl").querySelector("b").textContent=e[0]; const d=dose(e); $("nextLbl").querySelector(".dose").textContent = d ? "· "+d : ""; }
+  // Current exercise: name, then the reps big and bold, then the coaching cue
+  function showEx(e){ $("exName").textContent=e[0]; const d=dose(e), c=e[1]||"", i=c.lastIndexOf("·");
+    $("exDose").textContent=d; $("exDose").hidden=!d; $("exCue").textContent = d ? (i>=0 ? c.slice(0,i).trim() : "") : c; }
+  function plainEx(name,cue){ $("exName").textContent=name; $("exDose").hidden=true; $("exDose").textContent=""; $("exCue").textContent=cue; }
 
   function rebuild(){ built=buildPlan(); plan=built.plan; dirty=false; $("pending").hidden=true; }
 
@@ -944,7 +964,7 @@
   function renderHead(){ renderChainIcon(); renderGuide();
     const p=PROG();
     $("sub").textContent = cooling ? "Cool-down" : p==="cps" ? "Clean · Press · Squat "+(settings.cad||"2-1-3") : PROG_NAMES[p];
-    $("progSel").value=p; $("cadSel").value=settings.cad||"2-1-3"; $("setsSel").value=String(settings.sets||6); $("sgSel").value=String(settings.sgRounds||10); $("ssSel").value=String(settings.ssRounds||10); $("tabSel").value=String(Math.round((settings.tabRounds||8)/2)); $("snRepsSel").value=String(settings.snReps||5); $("snSetsSel").value=String(settings.snSets||20); $("ladTopSel").value=String(settings.ladTop||3); $("ladNSel").value=String(settings.ladN||3); $("ladMultiChk").checked=!!settings.ladMulti;
+    $("progSel").value=p; $("cadSel").value=settings.cad||"2-1-3"; $("setsSel").value=String(settings.sets||6); $("sgSel").value=String(settings.sgRounds||10); $("ssSel").value=String(settings.ssRounds||10); $("tabSel").value=String(Math.round((settings.tabRounds||8)/2)); $("snRepsSel").value=String(settings.snReps||5); $("snSetsSel").value=String(settings.snSets||20); $("ladTopSel").value=String(settings.ladTop||3); $("ladBotSel").value=String(settings.ladBot||1); $("ladNSel").value=String(settings.ladN||3); $("ladMultiChk").checked=!!settings.ladMulti;
     if(!$("ssMoveSel").options.length) SS_MOVES.forEach(([v,t])=>$("ssMoveSel").append(el("option",{value:v,textContent:t})));
     $("ssMoveSel").value=settings.ssMove||"gsq";
     $("lenSel").value=String(settings.len); $("intSel").value=String(settings.int);
@@ -954,7 +974,7 @@
     $("cadWrap").hidden = $("setsWrap").hidden = p!=="cps";
     $("sgWrap").hidden = p!=="sg";
     $("ssWrap").hidden = $("ssMoveWrap").hidden = $("ssSwWrap").hidden = p!=="ss"; $("ssSwSel").value=String(settings.ssSwings||"lib");
-    $("ladTopWrap").hidden = $("ladNWrap").hidden = $("ladMultiWrap").hidden = p!=="lad";
+    $("ladTopWrap").hidden = $("ladBotWrap").hidden = $("ladNWrap").hidden = $("ladMultiWrap").hidden = p!=="lad";
     $("snRepsWrap").hidden = $("snSetsWrap").hidden = p!=="sn";
     $("tabWrap").hidden = p!=="tab"; if(p==="tab") $("intWrap").hidden = true;
     $("ubWrap").hidden = p!=="ub"; if(p==="ub") $("intWrap").hidden = true;
@@ -1080,8 +1100,7 @@
     renderHead();
     if(idx<0){
       $("slotLbl").className="slot ready"; $("slotLbl").innerHTML=`Ready<span class="rest">${plan.length} intervals · ${fmt(total())}</span>`;
-      $("exName").textContent= built.empty ? "No exercises on" : "Press Start";
-      $("exCue").textContent= built.empty ? "Switch some on in the exercise library below." : "Warm-up first, then the mix.";
+      plainEx(built.empty ? "No exercises on" : "Press Start", built.empty ? "Switch some on in the exercise library below." : "Warm-up first, then the mix.");
       $("clock").textContent=fmt(DUR(0)); $("clock").classList.remove("low");
       if(plan[0]) nextHTML("First up:",plan[0]); else $("nextLbl").textContent="";
       $("bar").style.width="0%";
@@ -1091,7 +1110,7 @@
     const e=plan[idx], nx=plan[idx+1];
     $("slotLbl").className="slot"; $("slotLbl").innerHTML=`${idx+1}<span class="of"> / ${plan.length}</span><span class="tag"></span>`;
     $("slotLbl").querySelector(".tag").textContent=e[2];
-    $("exName").textContent=e[0]; $("exCue").textContent=e[1];
+    showEx(e);
     renderQuote();
     if(nx) nextHTML("Next:",nx);
     else $("nextLbl").textContent="Last one: finish strong";
@@ -1115,7 +1134,7 @@
     if(whole<=3 && whole>=1 && lastBeep!==whole){ lastBeep=whole; beep(660,0.09); }
     const curE=plan[idx];
     if(curE && curE.rest && rem<=curE.rest){                       // Tabata: last 10 s of each round are rest
-      if($("exName").textContent!=="Rest"){ $("exName").textContent="Rest"; $("exCue").textContent= plan[idx+1] ? "Next: "+plan[idx+1][0] : "Last round done"; }
+      if($("exName").textContent!=="Rest"){ plainEx("Rest", plan[idx+1] ? "Next: "+plan[idx+1][0] : "Last round done"); }
       if(!saidNext){ saidNext=true; say("Rest"); }
     }
     else if(!saidNext && rem<=10 && plan[idx+1]){ saidNext=true; say(((PROG()==="regular"||PROG()==="easy") && !cooling ? "Set "+(idx+2)+", " : "")+announce(plan[idx+1])); }
@@ -1201,7 +1220,7 @@
     prerolling=true; running=true; lastBeep=null; musicStart();
     endAt=performance.now()+15000;
     $("slotLbl").className="slot ready"; $("slotLbl").innerHTML=`Get ready<span class="rest"></span>`; $("slotLbl").querySelector(".rest").textContent=intro;
-    $("exName").textContent=first[0]; $("exCue").textContent=first[1]; nextHTML("First up:",first);
+    showEx(first); nextHTML("First up:",first);
     $("startBtn").textContent="Cancel"; renderQuote();
     if(settings.voice && window.speechSynthesis){
       try{
@@ -1217,6 +1236,7 @@
   function cancelPreroll(){ prerolling=false; running=false; try{ speechSynthesis.cancel(); }catch(e){} reset(); }
   function pause(){ stopPlaybackMode(); musicPause(); running=false; remainMs=Math.max(0,endAt-performance.now()); $("startBtn").textContent="Resume"; clearInterval(timer); releaseWake(); tick(); runUI(); }
   function reset(){
+    if(idx>=0 && idx<plan.length && !cooling) emit("stop",{program:PROG(), tag:guest?guest.tag:null, done:idx, intervals:plan.length});
     cooling=false; afterFinish=false;
     stopPlaybackMode(); musicStop(); prerolling=false; running=false; runUI(); clearInterval(timer); releaseWake(); idx=-1;
     rebuild(); remainMs=DUR(0)*1000;
@@ -1234,13 +1254,14 @@
   }
   function finishCooldown(){
     running=false; clearInterval(timer); releaseWake(); setTimeout(runUI,0); setTimeout(stopPlaybackMode,4000); setTimeout(()=>{ if(!running) musicStop(); },8000);
-    track("cooldown-finish"); beep(990,0.15); { const n=streak(); say("Cool-down complete. "+(n>1 ? `That is ${n} workouts in a row.` : "That's day one of your chain.")+" See you tomorrow."); }
+    track("cooldown-finish"); emit("cooldownfinish",{tag:guest?guest.tag:null}); beep(990,0.15); { const n=streak(); say("Cool-down complete. "+(n>1 ? `That is ${n} workouts in a row.` : "That's day one of your chain.")+" See you tomorrow."); }
     cooling=false; idx=-1; rebuild(); renderHead(); renderList();
     $("nowCard").style.display="none"; $("finish").style.display="block";
     $("finishNote").textContent="Cool-down done. That's the whole session. "+$("finishNote").textContent.replace(/^Cool-down done\. That's the whole session\. /,"");
     showQuote({label:"All done", text:"Workout, then cool-down. That's how it's done."});
     $("startBtn").textContent="Start";
   }
+  function emit(n,d){ try{ window.dispatchEvent(new CustomEvent("kbc:"+n,{detail:d||{}})); }catch(e){} }
   function finish(){
     if(cooling){ finishCooldown(); return; }
     setTimeout(runUI,0);
@@ -1254,6 +1275,7 @@
     afterFinish=true; $("startBtn").textContent=`Cool-down (${coolMinutes()} min)`; idx=plan.length; renderList(); idx=-1;
     $("meta").textContent=`${fmt(total())} / ${fmt(total())}`;
     if(dirty){ rebuild(); renderList(); }
+    emit("finish",{program:PROG(), tag:guest?guest.tag:null, intervals:plan.length});
   }
   const inProgress=()=> idx>=0;
   function changed(kind){ // settings/library changed
@@ -1642,7 +1664,7 @@
 
   // ---------- About & feedback ----------
   const GUIDE_URL = "https://kettlebellsworkouts.com/beginners-guide-to-kettlebell-training/";
-  const APP_VERSION = "1.9.38";
+  const APP_VERSION = "2.0.0";
   try{ $("verTag").textContent="v"+APP_VERSION; }catch(e){}
   const FEEDBACK = "hello@kbcatalyst.ca";
   // Fill in device details so people don't have to know them; nothing is sent unless they choose to send the email
@@ -1755,7 +1777,7 @@
   function b32dec(str){ const out=[]; let bits=0,val=0; for(const ch of str){ const i=B32.indexOf(ch); if(i<0) throw new Error("bad"); val=(val<<5)|i; bits+=5; if(bits>=8){ out.push((val>>>(bits-8))&255); bits-=8; } } return new Uint8Array(out); }
   function exportCode(withChain){
     const custom=user.custom.map(c=>({id:c.id,name:c.name,cue:c.cue,mode:c.mode,sided:c.sided,freq:c.freq}));
-    const payload={v:1,s:{len:settings.len,int:settings.int,easy:PROG()==="easy",program:PROG(),cad:settings.cad,sets:settings.sets,sgRounds:settings.sgRounds,ssRounds:settings.ssRounds,ssMove:settings.ssMove,ssSwings:settings.ssSwings,ladTop:settings.ladTop,ladN:settings.ladN,ladMulti:!!settings.ladMulti,snReps:settings.snReps,snSets:settings.snSets,tabRounds:settings.tabRounds,ubRounds:settings.ubRounds,hbTop:settings.hbTop,hbSwings:settings.hbSwings,hbPace:settings.hbPace,cdbRounds:settings.cdbRounds,cdbMins:settings.cdbMins,fbcRounds:settings.fbcRounds,fbcRest:settings.fbcRest,seed:curSeed(),scale:settings.scale!==false},o:user.over,c:custom};
+    const payload={v:1,s:{len:settings.len,int:settings.int,easy:PROG()==="easy",program:PROG(),cad:settings.cad,sets:settings.sets,sgRounds:settings.sgRounds,ssRounds:settings.ssRounds,ssMove:settings.ssMove,ssSwings:settings.ssSwings,...(settings.ssMoveReps?{ssMoveReps:settings.ssMoveReps}:{}),...(settings.ssBothSides?{ssBothSides:true}:{}),ladTop:settings.ladTop,...((settings.ladBot||1)>1?{ladBot:settings.ladBot}:{}),ladN:settings.ladN,ladMulti:!!settings.ladMulti,snReps:settings.snReps,snSets:settings.snSets,tabRounds:settings.tabRounds,ubRounds:settings.ubRounds,hbTop:settings.hbTop,hbSwings:settings.hbSwings,hbPace:settings.hbPace,cdbRounds:settings.cdbRounds,cdbMins:settings.cdbMins,fbcRounds:settings.fbcRounds,fbcRest:settings.fbcRest,seed:curSeed(),scale:settings.scale!==false},o:user.over,c:custom};
     if(withChain){ payload.h=hist(); payload.g=!!settings.grace; }
     return "w"+b32enc(new TextEncoder().encode(JSON.stringify(payload)));
   }
@@ -1767,7 +1789,7 @@
   }
   function applyCode(p){
     user={over:p.o||{},custom:(p.c||[]).map(c=>Object.assign({tag:"custom",custom:true,freq:1},c))}; saveUser();
-    Object.assign(settings,{len:+p.s.len||45,int:+p.s.int||45,easy:!!p.s.easy,program:p.s.program||(p.s.easy?"easy":"regular"),cad:p.s.cad||"2-1-3",sets:+p.s.sets||6,sgRounds:+p.s.sgRounds||10,ssRounds:+p.s.ssRounds||10,ssMove:p.s.ssMove||"gsq",ssSwings:p.s.ssSwings||"lib",ladTop:+p.s.ladTop||3,ladN:+p.s.ladN||3,ladMulti:!!p.s.ladMulti,snReps:+p.s.snReps||5,snSets:+p.s.snSets||20,tabRounds:+p.s.tabRounds||8,ubRounds:+p.s.ubRounds||5,hbTop:+p.s.hbTop||5,hbSwings:+p.s.hbSwings||15,hbPace:p.s.hbPace||"relaxed",cdbRounds:+p.s.cdbRounds||5,cdbMins:+p.s.cdbMins||20,fbcRounds:+p.s.fbcRounds||6,fbcRest:+p.s.fbcRest||150,seed:+p.s.seed||1,seedDay:todayKey(),scale:p.s.scale!==false}); fixRounds();
+    Object.assign(settings,{len:+p.s.len||45,int:+p.s.int||45,easy:!!p.s.easy,program:p.s.program||(p.s.easy?"easy":"regular"),cad:p.s.cad||"2-1-3",sets:+p.s.sets||6,sgRounds:+p.s.sgRounds||10,ssRounds:+p.s.ssRounds||10,ssMove:p.s.ssMove||"gsq",ssSwings:p.s.ssSwings||"lib",ladTop:+p.s.ladTop||3,ladBot:+p.s.ladBot||1,ladN:+p.s.ladN||3,ladMulti:!!p.s.ladMulti,snReps:+p.s.snReps||5,snSets:+p.s.snSets||20,tabRounds:+p.s.tabRounds||8,ubRounds:+p.s.ubRounds||5,hbTop:+p.s.hbTop||5,hbSwings:+p.s.hbSwings||15,hbPace:p.s.hbPace||"relaxed",cdbRounds:+p.s.cdbRounds||5,cdbMins:+p.s.cdbMins||20,fbcRounds:+p.s.fbcRounds||6,fbcRest:+p.s.fbcRest||150,seed:+p.s.seed||1,seedDay:todayKey(),scale:p.s.scale!==false}); fixRounds();
     try{ storeOpts(); }catch(e){}
     if(p.h && typeof p.h==="object"){ const h=hist(); Object.keys(p.h).forEach(k=>{ const e=p.h[k]; if(/^\d{4}-\d\d-\d\d$/.test(k) && e && e.b>=0 && e.b<=3) h[k]={b:+e.b, m:+e.m||0}; if(Array.isArray(e.x)){ const x=e.x.map(Number).filter(v=>v>=0&&v<=3&&v!==+e.b); if(x.length) h[k].x=x; } }); trimHist(); settings.grace=!!p.g; }
     else if(Array.isArray(p.d)){ const h=hist(); p.d.forEach(k=>{ if(/^\d{4}-\d\d-\d\d$/.test(k) && !h[k]) h[k]={b:1,m:0}; }); settings.grace=!!p.g; }
@@ -1927,8 +1949,12 @@
     if(guest) endGuest(true);
     hist();                                   // make sure the real chain is set up before copying
     guest={user, settings};
-    user={over:JSON.parse(JSON.stringify(p.o||{})), custom:(p.c||[]).map(c=>Object.assign({tag:"custom",custom:true,freq:1},c))};
-    settings=Object.assign({}, guest.settings, {len:+p.s.len||45,int:+p.s.int||45,easy:!!p.s.easy,program:p.s.program||(p.s.easy?"easy":"regular"),cad:p.s.cad||"2-1-3",sets:+p.s.sets||6,sgRounds:+p.s.sgRounds||10,ssRounds:+p.s.ssRounds||10,ssMove:p.s.ssMove||"gsq",ssSwings:p.s.ssSwings||"lib",ladTop:+p.s.ladTop||3,ladN:+p.s.ladN||3,ladMulti:!!p.s.ladMulti,snReps:+p.s.snReps||5,snSets:+p.s.snSets||20,tabRounds:+p.s.tabRounds||8,ubRounds:+p.s.ubRounds||5,hbTop:+p.s.hbTop||5,hbSwings:+p.s.hbSwings||15,hbPace:p.s.hbPace||"relaxed",cdbRounds:+p.s.cdbRounds||5,cdbMins:+p.s.cdbMins||20,fbcRounds:+p.s.fbcRounds||6,fbcRest:+p.s.fbcRest||150,seed:+p.s.seed||1,seedDay:todayKey(),scale:p.s.scale!==false}); fixRounds();
+    user = p.keepLib ? JSON.parse(JSON.stringify(guest.user))     // use your own library (warm-up and cool-down picks)
+         : {over:JSON.parse(JSON.stringify(p.o||{})), custom:(p.c||[]).map(c=>Object.assign({tag:"custom",custom:true,freq:1},c))};
+    settings=Object.assign({}, guest.settings, {len:+p.s.len||45,int:+p.s.int||45,easy:!!p.s.easy,program:p.s.program||(p.s.easy?"easy":"regular"),cad:p.s.cad||"2-1-3",sets:+p.s.sets||6,sgRounds:+p.s.sgRounds||10,ssRounds:+p.s.ssRounds||10,ssMove:p.s.ssMove||"gsq",ssSwings:p.s.ssSwings||"lib",ladTop:+p.s.ladTop||3,ladBot:+p.s.ladBot||1,ladN:+p.s.ladN||3,ladMulti:!!p.s.ladMulti,snReps:+p.s.snReps||5,snSets:+p.s.snSets||20,tabRounds:+p.s.tabRounds||8,ubRounds:+p.s.ubRounds||5,hbTop:+p.s.hbTop||5,hbSwings:+p.s.hbSwings||15,hbPace:p.s.hbPace||"relaxed",cdbRounds:+p.s.cdbRounds||5,cdbMins:+p.s.cdbMins||20,fbcRounds:+p.s.fbcRounds||6,fbcRest:+p.s.fbcRest||150,seed:+p.s.seed||1,seedDay:todayKey(),scale:p.s.scale!==false}); fixRounds();
+    settings.ssMoveReps=+p.s.ssMoveReps||0; settings.ssBothSides=!!p.s.ssBothSides;
+    guest.tag=p.tag||null;
+    $("guestTxt").textContent=p.bar||"Guest workout from a shared link. Your own setup is untouched."; $("guestExit").textContent=p.barBtn||"Back to my workout";
     settings.hist=guest.settings.hist;        // finishing still counts toward your own chain
     settings.opts=JSON.parse(JSON.stringify(guest.settings.opts||{}));   // a guest's option changes never touch your own
     $("lenSel").value=String(settings.len); $("intSel").value=String(settings.int); $("scaleChk").checked=settings.scale!==false;
@@ -1939,6 +1965,7 @@
     user=guest.user; settings=guest.settings; guest=null;
     $("lenSel").value=String(settings.len); $("intSel").value=String(settings.int); $("scaleChk").checked=settings.scale!==false;
     $("guestBar").hidden=true; if(!quiet) reset();
+    emit("guestend");
   }
   let deepLink=false;
   function checkHash(){
@@ -1955,7 +1982,7 @@
     const p=parseCode(h); if(!p) return;
     const clear=()=>{ try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){ try{ location.hash=""; }catch(_){} } };
     const n=Math.round(p.s.len*60/p.s.int), pg=p.s.program||(p.s.easy?"easy":"regular");
-    const what = pg==="tab" ? `Swings - Tabata workout: ${p.s.tabRounds||8} rounds of 20 seconds on, 10 seconds off` : pg==="fbc" ? `Full Body Complex: ${p.s.fbcRounds||6} rounds of six moves for reps with ${fbcRestTxt(+p.s.fbcRest||150)} rest` : /^cdb[123]$/.test(pg) ? `Coureur des bois ${pg==="cdb1"?"Day 1 (hinge & pull)":pg==="cdb2"?"Day 2 (single leg & rotation)":"Day 3 (conditioning)"} workout` : pg==="hb" ? `Humane Burpee Ladder: ${p.s.hbSwings||15} swings plus goblet squats and push-ups counting down from ${p.s.hbTop||5} to 1` : pg==="ub" ? `Upper Body Tabata workout: ${p.s.ubRounds||5} rounds of six upper-body moves, 20 seconds on, 10 seconds off` : pg==="sn" ? `Snatch Practice workout: ${p.s.snSets||20} sets of ${p.s.snReps||5} snatches, switching hands` : pg==="lad" ? `Clean & Press Ladders workout: ${p.s.ladN||3} ladders of ${Array.from({length:+p.s.ladTop||3},(_,i)=>i+1).join("-")}` : pg==="ss" ? `Swings + Strength workout: ${p.s.ssRounds||10} rounds of swings and ${p.s.ssMove==="mix"?"a different exercise each round":((SS_MOVES.find(m=>m[0]===p.s.ssMove)||SS_MOVES[1])[1]).toLowerCase()}` : pg==="sg" ? `Swings + Get-ups workout: ${p.s.sgRounds||10} sets of swings and ${p.s.sgRounds||10} get-ups` : pg==="cps" ? `Clean · Press · Squat workout: ${p.s.sets||6} rounds of ${p.s.cad||"2-1-3"}, ${(+p.s.int||60)===60?"every minute":"every "+p.s.int+" seconds"}` : null;
+    const what = pg==="tab" ? `Swings - Tabata workout: ${p.s.tabRounds||8} rounds of 20 seconds on, 10 seconds off` : pg==="fbc" ? `Full Body Complex: ${p.s.fbcRounds||6} rounds of six moves for reps with ${fbcRestTxt(+p.s.fbcRest||150)} rest` : /^cdb[123]$/.test(pg) ? `Coureur des bois ${pg==="cdb1"?"Day 1 (hinge & pull)":pg==="cdb2"?"Day 2 (single leg & rotation)":"Day 3 (conditioning)"} workout` : pg==="hb" ? `Humane Burpee Ladder: ${p.s.hbSwings||15} swings plus goblet squats and push-ups counting down from ${p.s.hbTop||5} to 1` : pg==="ub" ? `Upper Body Tabata workout: ${p.s.ubRounds||5} rounds of six upper-body moves, 20 seconds on, 10 seconds off` : pg==="sn" ? `Snatch Practice workout: ${p.s.snSets||20} sets of ${p.s.snReps||5} snatches, switching hands` : pg==="lad" ? `Clean & Press Ladders workout: ${p.s.ladN||3} ladders of ${Array.from({length:Math.max(1,(+p.s.ladTop||3)-(+p.s.ladBot||1)+1)},(_,i)=>i+(+p.s.ladBot||1)).join("-")}` : pg==="ss" ? `Swings + Strength workout: ${p.s.ssRounds||10} rounds of swings and ${p.s.ssMove==="mix"?"a different exercise each round":((SS_MOVES.find(m=>m[0]===p.s.ssMove)||SS_MOVES[1])[1]).toLowerCase()}` : pg==="sg" ? `Swings + Get-ups workout: ${p.s.sgRounds||10} sets of swings and ${p.s.sgRounds||10} get-ups` : pg==="cps" ? `Clean · Press · Squat workout: ${p.s.sets||6} rounds of ${p.s.cad||"2-1-3"}, ${(+p.s.int||60)===60?"every minute":"every "+p.s.int+" seconds"}` : null;
     if(p.h){ clear(); return; }               // setup codes (with a chain) are loaded from the share menu, not links
     if(!isReturningUser()){                   // new here: their first workout is the one they were sent
       applyCode(p); clear();
@@ -2003,6 +2030,7 @@
   $("snRepsSel").onchange=e=>{ settings.snReps=+e.target.value; storeOpts(); saveSettings(); changed(); renderHead(); };
   $("snSetsSel").onchange=e=>{ settings.snSets=+e.target.value; storeOpts(); saveSettings(); changed(); renderHead(); };
   $("ladTopSel").onchange=e=>{ settings.ladTop=+e.target.value; storeOpts(); saveSettings(); changed(); renderHead(); };
+  $("ladBotSel").onchange=e=>{ settings.ladBot=+e.target.value; storeOpts(); saveSettings(); changed(); renderHead(); };
   $("ladNSel").onchange=e=>{ settings.ladN=+e.target.value; storeOpts(); saveSettings(); changed(); renderHead(); };
   $("ladMultiChk").onchange=e=>{ settings.ladMulti=e.target.checked; storeOpts(); saveSettings(); changed(); renderHead(); };
   $("ssSel").onchange=e=>{ settings.ssRounds=+e.target.value; storeOpts(); saveSettings(); changed(); renderHead(); };
@@ -2051,7 +2079,21 @@
 
   reset();
   checkHash();
-  try{ if(!deepLink && !localStorage.getItem("kb45_welcomed")){ localStorage.setItem("kb45_welcomed","1"); if($("modal").hidden) openAbout(true); } }catch(e){}
+  // ---------- Plans (beta) ----------
+  // Off unless there's a plan link (?plan=…) or a plan saved on this device. plan.js only talks to the app through window.KBC
+  // and the kbc:* events, and keeps its own storage under kbc_plan_*. Set PLANS_ENABLED to false to switch it all off.
+  const PLANS_ENABLED = true;
+  let planMode=false;
+  try{
+    if(PLANS_ENABLED && (/[?&]plan=/.test(location.search) || Object.keys(localStorage).some(k=>k.indexOf("kbc_plan_")===0))){
+      planMode=true;
+      window.KBC={ version:APP_VERSION, startGuest:p=>startGuest(p), endGuest:q=>endGuest(q), guestTag:()=>guest?guest.tag:null,
+        start:()=>{ if(!running && !prerolling && idx<0) start(); }, busy:()=>!!(running||prerolling||cooling),
+        cooldown:()=>{ if(afterFinish) startCooldown(); }, coolMinutes:()=>coolMinutes(), totalSec:()=>total(), track:(n,d)=>track(n,d) };
+      const sc=document.createElement("script"); sc.src="plan.js?v="+APP_VERSION; document.body.appendChild(sc);
+    }
+  }catch(e){}
+  try{ if(!deepLink && !planMode && !localStorage.getItem("kb45_welcomed")){ localStorage.setItem("kb45_welcomed","1"); if($("modal").hidden) openAbout(true); } }catch(e){}
   if(/^https?:$/.test(location.protocol) && !/claude/i.test(location.hostname)) loadLists();
   // Offline support: only on the real site (kbcatalyst.ca or GitHub Pages), never inside a preview frame
   try{ if("serviceWorker" in navigator && /kbcatalyst\.ca$|github\.io$/i.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(()=>{}); }catch(e){}
