@@ -547,8 +547,8 @@
     return n ? "Snap the hips, float the bell · "+n+" reps" : (sw ? sw.cue : "Snap the hips, float the bell · 10 reps"); }
   function ssNote(){ const all=library(), m=ssMove(all), reps=c=>c.split("·").pop().trim(), R=settings.ssRounds||10, n=+settings.ssSwings;
     if(m.mix) return `Warm-up, then ${R} rounds every ${settings.int||45}s: swings (${reps(ssSwCue(all))}), then a different exercise from your library each round. Sided moves come up as left, then right, with swings in between.${n?` That's ${R*n} swings.`:""} Tap the shuffle button for a new mix.`;
-    const sw=all.find(x=>x.id==="swing2");
-    return `Warm-up, then ${settings.ssRounds||10} rounds of swings (${sw?reps(sw.cue):"10 reps"}) and ${m.name.toLowerCase()} (${reps(m.cue)})${m.sided?", alternating sides":""}, every ${settings.int||45}s.`; }
+    const tgu=m.id==="tgu";
+    return `Warm-up, then ${R} rounds of swings (${reps(ssSwCue(all))}) and ${tgu?"Turkish get-ups":m.name.toLowerCase()} (${reps(m.cue)})${m.sided?", alternating sides":""}, every ${settings.int||45}s${tgu&&(settings.int||45)<60?" (get-ups get a full minute)":""}.${n?` That's ${R*n} swings`+(tgu?` and ${R/2} get-ups each side.`:"."):""}`; }
   function fixRounds(){   // C·P·S alternates sides, so rounds are even 2–60; swings + get-ups 2–12, even
     const ev=(v,lo,hi,d)=>{ v=Math.round((+v||d)/2)*2; return Math.min(hi,Math.max(lo,v)); };
     settings.sets=ev(settings.sets,2,60,6); settings.sgRounds=ev(settings.sgRounds,2,12,10); settings.ssRounds=ev(settings.ssRounds,2,20,10); settings.snSets=ev(settings.snSets,10,40,20); settings.ubRounds=Math.min(10,Math.max(1,Math.round(+settings.ubRounds||5))); settings.hbTop=Math.min(10,Math.max(3,Math.round(+settings.hbTop||5))); settings.cdbRounds=Math.min(6,Math.max(3,Math.round(+settings.cdbRounds||5))); settings.fbcRounds=Math.min(8,Math.max(3,Math.round(+settings.fbcRounds||6))); if(![60,90,120,150,180].includes(+settings.fbcRest)) settings.fbcRest=150; if(![10,12,14,16,18,20,24,30].includes(+settings.cdbMins)) settings.cdbMins=20; if(![10,15,20].includes(+settings.hbSwings)) settings.hbSwings=15; if(!HB_PACE[settings.hbPace]) settings.hbPace="relaxed"; }
@@ -634,12 +634,13 @@
   const PROG_NAMES={regular:"Regular", easy:"Easy day", sg:"Swings + Get-ups", ss:"Swings + Strength", lad:"Clean & Press Ladders", sn:"Snatch Practice (advanced)", tab:"Swings - Tabata", ub:"Upper Body Tabata", hb:"Humane Burpee Ladder", fbc:"Full Body Complex", cdb1:"Coureur des bois · Day 1: Hinge & Pull", cdb2:"Coureur des bois · Day 2: Single Leg & Rotation", cdb3:"Coureur des bois · Day 3: Conditioning", cps:"Clean · Press · Squat"};
   // Swings + Strength: the strength move people choose. Reps come from the exercise library (so they follow your edits and the interval).
   // Clean & Press borrows the Overhead Press reps. Sided moves alternate sides round by round.
-  const SS_MOVES=[["mix","Mixed (from your library)"],["gsq","Goblet Squat"],["thruster","Goblet Thruster"],["cpress","Clean & Press"],["pushup","Push-Ups"],["rlunge","Goblet Reverse Lunge"],["row","Bent-Over Row"],["halo","Halos"]];
+  const SS_MOVES=[["mix","Mixed (from your library)"],["gsq","Goblet Squat"],["thruster","Goblet Thruster"],["cpress","Clean & Press"],["pushup","Push-Ups"],["rlunge","Goblet Reverse Lunge"],["row","Bent-Over Row"],["halo","Halos"],["tgu","Turkish Get-Up"]];
   function ssMove(lib){
     const id=settings.ssMove||"gsq", byId=k=>lib.find(x=>x.id===k);
     if(id==="mix") return {name:"Mixed exercises", cue:"", tag:"mix", id:"mix", sided:false, mix:true};
     let m;
-    if(id==="cpress"){ const p=byId("press"); m={name:"Clean & Press", cue:"Clean to the rack, then press · "+(p&&p.dose?fmtDose(p.dose):"5 reps"), tag:"press", id:"cpress", sided:true}; }
+    if(id==="tgu"){ m={name:"Turkish Get-Up", cue:"Slow and controlled, eyes on the bell · 1 rep", tag:"TGU", id:"tgu", sided:true}; }
+    else if(id==="cpress"){ const p=byId("press"); m={name:"Clean & Press", cue:"Clean to the rack, then press · "+(p&&p.dose?fmtDose(p.dose):"5 reps"), tag:"press", id:"cpress", sided:true}; }
     else { const x=byId(id)||byId("gsq"); m={name:x.name, cue:x.cue, tag:x.tag, id:x.id, sided:x.sided}; }
     // Optional fixed reps (ssMoveReps) and both sides inside one interval (ssBothSides)
     const r=+settings.ssMoveReps, both=!!(settings.ssBothSides && m.sided);
@@ -773,7 +774,9 @@
       }
       for(let i=1;i<=R;i++){
         main.push([`Swings (${i} of ${R})`, swCue, "swing", "swing2"]);
-        main.push([`${mv.name}${mv.sided?(i%2?" — Left":" — Right"):""} (${i} of ${R})`, mv.cue, mv.tag, mv.id]);
+        const e=[`${mv.name}${mv.sided?(i%2?" — Left":" — Right"):""} (${i} of ${R})`, mv.cue, mv.tag, mv.id];
+        if(mv.id==="tgu") e.dur=Math.max(60, IV());       // a get-up always gets at least a full minute
+        main.push(e);
       }
       return {plan:w.concat(main), empty:false, slots:w.length+main.length};
     }
@@ -1671,7 +1674,7 @@
 
   // ---------- About & feedback ----------
   const GUIDE_URL = "https://kettlebellsworkouts.com/beginners-guide-to-kettlebell-training/";
-  const APP_VERSION = "2.0.2";
+  const APP_VERSION = "2.0.3";
   try{ $("verTag").textContent="v"+APP_VERSION; }catch(e){}
   const FEEDBACK = "hello@kbcatalyst.ca";
   // Fill in device details so people don't have to know them; nothing is sent unless they choose to send the email
