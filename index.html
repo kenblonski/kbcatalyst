@@ -37,8 +37,8 @@
   header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-12px -16px 10px;padding:12px 16px 8px;position:sticky;top:0;z-index:20;background:var(--bg);box-shadow:0 6px 10px -8px rgba(0,0,0,.7)}
   h1{font-size:20px;margin:0;letter-spacing:.3px}
   .sub{color:var(--accent);font-size:17px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
-  header>div:nth-child(2){flex:1;min-width:0}
-  .hclock{color:var(--accent2);font-size:46px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-1px;margin-right:4px;align-self:flex-start;margin-top:2px}
+  header>div:first-child{flex:1;min-width:0}
+  .hclock{color:var(--accent2);font-size:46px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-1px;margin-left:4px;align-self:flex-start;margin-top:2px}
   .hclock[hidden]{display:none}
   .prog{color:var(--muted,#9aa0a6);font-size:14px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .icons{display:flex;gap:6px;flex:none}
@@ -194,13 +194,13 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="hclock" id="hClock" hidden aria-label="Time left in the workout"></div>
     <div>
       <h1 id="title">Kettlebell Catalyst</h1>
       <div class="sub"><span id="meta">0:00 / 45:00</span></div>
       <div class="prog" id="sub">Full day</div>
     </div>
     <div class="ver" id="verTag" title="App version"></div>
+    <div class="hclock" id="hClock" hidden aria-label="Time left in the workout"></div>
   </header>
 
   <div id="planSlot" hidden></div>
@@ -1100,7 +1100,8 @@
   }
 
   // Header countdown: whole workout remaining, shown only while a workout is under way (running, paused or getting ready)
-  function hClock(left){ const h=$("hClock"); if(left==null){ h.hidden=true; return; } h.hidden=false; h.textContent=fmt(Math.max(0,left)); }
+  function hClock(left){ const h=$("hClock"); $("verTag").style.display = left==null ? "" : "none";   // takes the version tag's spot while a workout is on
+    if(left==null){ h.hidden=true; return; } h.hidden=false; h.textContent=fmt(Math.max(0,left)); }
   function renderNow(){
     renderHead();
     if(idx<0){
@@ -1670,7 +1671,7 @@
 
   // ---------- About & feedback ----------
   const GUIDE_URL = "https://kettlebellsworkouts.com/beginners-guide-to-kettlebell-training/";
-  const APP_VERSION = "2.0.1";
+  const APP_VERSION = "2.0.2";
   try{ $("verTag").textContent="v"+APP_VERSION; }catch(e){}
   const FEEDBACK = "hello@kbcatalyst.ca";
   // Fill in device details so people don't have to know them; nothing is sent unless they choose to send the email
